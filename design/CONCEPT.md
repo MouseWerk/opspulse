@@ -1193,50 +1193,74 @@ nicht. Tooltips sind `title`-Attribute.
 
 ---
 
-## 18. Was das Konzept vom Backend braucht
+## 18. Stand des Backends zu den Annahmen des Konzepts
 
-Beim Lesen von `protocol.rs` und den Migrationen aufgefallen. Nichts davon wurde angefasst.
+Die Punkte, die beim ersten Entwurf offen waren, sind im Backend geklärt:
 
-1. **Container fehlen im Agent-Protokoll.** Es gibt Quadlets, Units und Journal, aber keine Anfrage
-   für die Containerliste (Zustand, Health, Image, Digest, Ports, Neustarts), für CPU und RAM je
-   Container und für Start, Stopp, Neustart eines Containers. Das Konzept nimmt an: Steuerung und
-   Logs laufen über die Quadlet-Unit (`UnitAction`, `JournalFollow`), die Liste und die Messwerte
-   brauchen neue typisierte Anfragen. Container ohne Quadlet wären dann nur sichtbar, nicht
-   steuerbar. Das Mockup zeigt das schon so („8 davon aus Quadlets“).
-2. **„Steuerung aus“ ist nicht abfragbar.** Die Oberfläche muss es wissen, bevor jemand klickt.
-   Vorschlag: ein Feld `controls_enabled` in `HostInfo`, und eine eigene Fehlerklasse oder ein
-   Kennzeichen in `details`, damit „im Agent deaktiviert“, „nicht auf der Allowlist“ und „Rolle
-   reicht nicht“ unterscheidbar bleiben (heute alle `Forbidden`).
-3. **Lücke nachladen** setzt voraus, dass `Lagged` zwischen zwei Einträgen mit Cursor liegt. Das ist
-   mit `after_cursor` und `until` schon möglich.
-4. **Pulsband über 24 Stunden** braucht je Modul eine verdichtete Abfrage (schlechtester Zustand je
-   Zeitfenster). Für Units und Drift gibt es heute keinen gespeicherten Verlauf des Zustands, nur
-   den aktuellen. Entweder eine kleine Tabelle `state_samples` oder das Pulsband entfällt dort.
-5. **Abhängigkeiten im Dialog** („betroffene Routen“) leitet der Server aus
-   `proxy_routes.source_container` und den Ports ab. Das ist eine Server-Abfrage, kein Agent-Thema.
+1. **Container** liest der Server direkt aus der Podman-API (`GET /containers`), nicht über den
+   Agent. Alle Container werden gezeigt. Stammt einer aus einem Quadlet (`systemd_unit` gesetzt),
+   verlinkt die Oberfläche auf Unit und Quadlet. Starten, Stoppen und Neustarten hängen nur am
+   Schalter des Servers (`read_only`) und an der Rolle. Ist `refreshed_at` leer, läuft die erste
+   Abfrage noch: die Liste zeigt dann „lädt“, nicht „nicht erreichbar“.
+2. **Steuerung** ist abfragbar: `GET /system/status` liefert `read_only` und im `HostInfo` des Agents
+   `mutations_allowed`, `unit_allowlist`, `quadlet_users`. Das Segment „Steuerung: nur lesend“ gilt,
+   wenn `read_only` oder nicht `mutations_allowed`. Die Fehlercodes `read_only`, `agent_forbidden`
+   und `forbidden` halten die drei Gründe aus 12.5 auseinander.
+3. **Pulsband** nur dort, wo es Verlaufsdaten gibt: Container (`history`), Heartbeats (`pings`),
+   TLS (`checks`), Drift (`revisions`). Units haben keinen gespeicherten Verlauf und zeigen nur den
+   aktuellen Zustand. Auf der Übersicht trägt das Lagebild deshalb nur dort ein Band, wo die Daten
+   dafür ohnehin geladen sind, sonst steht der Satz allein.
+4. **Lücke im Strom:** Der Server meldet `lagged` mit der Zahl der verlorenen Zeilen. Die Lücke
+   wird angezeigt. Das Nachladen aus dem Journal ist vorgesehen, aber noch nicht gebaut.
+5. **Betroffene Routen im Dialog** kommen aus `GET /caddy/routes` (`source_container`).
 
 ---
 
-## 19. Offene Fragen an den Owner
+## 19. Entscheidungen (vom Owner an das Design übertragen, 28.11.2026)
 
-1. **Schrift:** Atkinson Hyperlegible Next und Mono sind die Empfehlung. Sie sehen eigenständiger
-   aus als die üblichen Systemschriften, die durchgestrichene Null in der Sans ist Geschmackssache.
-   Einverstanden, oder lieber eine neutralere Sans (IBM Plex Sans) mit derselben Mono-Regel?
-2. **Formulare mit einem „Speichern“:** Ziele des Relays, OIDC, Alert-Regeln, Heartbeat anlegen.
-   `principles.md` verlangt dafür einen Eintrag unter „Owner decisions“ in `CLAUDE.md`. Soll ich die
-   vier Ausnahmen so eintragen?
-3. **Rollenname für `viewer`:** „Betrachter“ ist der Vorschlag. Alternative: „Nur lesend“ (kollidiert
-   sprachlich mit dem Zustand der Instanz) oder „Viewer“.
-4. **Begriffe:** „Alert“, „Heartbeat“, „Baseline“, „Zombie“ bleiben englisch, weil Admins so
-   sprechen und suchen. „Config-Drift“ heißt im Menü so, im Text „Abweichung“. In Ordnung?
-5. **Rollback mit Rückfrage:** Der Auftrag sagt „1-Klick-Rollback“. Das Konzept macht daraus einen
-   Klick plus Bestätigung mit Anzeige dessen, was verloren geht. Echten Ein-Klick ohne Rückfrage
-   halte ich bei einer Proxy-Konfiguration für zu riskant. Entscheidung?
-6. **Editoren am Telefon:** nur lesend, kein Monaco. Reicht das, oder soll es ein einfaches Textfeld
-   für Notfälle geben?
-7. **Anmeldeseite:** Vor der Anmeldung stehen nur Instanzname und Version. Soll auch die Version
-   weg, um nichts preiszugeben?
-8. **Englisch:** Die Kataloge sind vorbereitet. Soll die erste Fassung schon zweisprachig sein? Das
-   öffentliche Repo spräche dafür.
-9. **Container ohne Quadlet** (siehe 18.1): anzeigen und als „nicht verwaltet“ markieren, oder ganz
-   weglassen?
+Der Owner hat die offenen Gestaltungs- und Wortfragen an das Design übergeben. Sie sind hiermit
+entschieden und gelten, bis er etwas anderes sagt.
+
+| Thema | Entscheidung | Begründung |
+|---|---|---|
+| Schrift | Atkinson Hyperlegible Next und Mono bleiben | Eindeutige Zeichen (`0`/`O`, `1`/`l`) sind bei Hashes und Unit-Namen wichtiger als eine neutralere Anmutung |
+| Rolle `viewer` | heißt „Betrachter“ | „Nur lesend“ ist schon der Zustand der Instanz, ein zweiter Gebrauch würde verwirren |
+| Begriffe | „Alert“, „Heartbeat“, „Baseline“, „Zombie“ bleiben englisch. Das Modul heißt „Config-Drift“, im Text steht „weicht ab“ | So sprechen und suchen Admins. Eine Eindeutschung fände niemand in der Dokumentation der Werkzeuge wieder |
+| Rollback | Ein Klick im Verlauf plus eine Bestätigung, die zeigt, was verloren geht | Eine Proxy-Konfiguration ohne Rückfrage zurückzudrehen kann alle Dienste vom Netz nehmen |
+| Formulare | Objekte mit mehreren abhängigen Feldern (Heartbeat, TLS-Endpunkt, Drift-Wache, Route, Ziel und Quelle des Relays, Alert-Regel, Benutzer, Token) werden in einem Seitenfach bearbeitet und mit einem „Speichern“ abgeschlossen. Einzelne Schalter (Alert bei Ausfall, aktiv/aus, Pausieren, Theme) wirken sofort. Die Einstellungen der Instanz haben ein gemeinsames „Speichern“, weil der Server sie als Ganzes annimmt | Der Server prüft diese Objekte als Ganzes, ein halb gespeicherter Stand wäre ungültig. Das ist die Ausnahme, die `principles.md` vorsieht |
+| Editoren am Telefon | Nur lesend, kein Monaco. Vergleichen und Zurücksetzen gehen | Eine Caddyfile auf 390 px zu tippen ist fehleranfälliger als der Fehler, den man damit beheben will |
+| Anmeldeseite | Zeigt Instanzname und Version | Die Instanz ist nur intern erreichbar. Die Version hilft beim Support mehr, als sie einem Angreifer nützt |
+| Sprache | Die erste Fassung ist nur deutsch | Ein Katalog für Englisch folgt, wenn es jemand braucht. Die Texte liegen gebündelt, nicht verstreut |
+| Container ohne Quadlet | Werden angezeigt und sind steuerbar, nur der Link zu Unit und Quadlet fehlt | Der Server steuert Container direkt über Podman (siehe 18.1) |
+
+Die Ausnahme für Formulare mit gemeinsamem „Speichern“ gehört laut `principles.md` zusätzlich unter
+„Owner decisions“ in `CLAUDE.md`. Diesen Eintrag macht der Owner.
+
+---
+
+## 20. Stand der Umsetzung im Frontend (28.11.2026)
+
+`frontend/` setzt dieses Konzept um. Wo die Umsetzung bewusst abweicht oder noch etwas fehlt:
+
+- **Klassen statt nur Utilities:** Die Komponenten-Stile aus dem Mockup liegen als eigene Klassen in
+  `frontend/src/styles/components.css` (`@layer components`), Tailwind-Utilities kommen für Layout
+  im Einzelfall dazu. `frontend/src/styles/tokens.css` ist eine Kopie von `design/tokens.css`, ein
+  Test hält beide gleich. Die Rasterklassen heißen `span-8` statt `col-8`, weil Tailwind `col-8`
+  selbst belegt.
+- **Theme:** Dunkel ist der Standard, auch wenn das System hell eingestellt ist. „Wie das System“
+  ist eine ausdrückliche Wahl unter „Mein Konto“.
+- **Texte** stehen noch in den Komponenten, gemeinsame Begriffe (Zustände, Rollen, Fehler, Formate)
+  in `lib/status.ts`, `lib/api.ts` und `lib/format.ts`. Ein i18n-Katalog fehlt, siehe Abschnitt 19.
+- **Pulsband** gibt es bei Containern (Verlauf im Detail), Heartbeats, TLS-Endpunkten und
+  Drift-Revisionen. Das Lagebild der Übersicht kommt ohne aus.
+- **Live-Strom:** Folgen, Anhalten, Filter, Stufe, Lücke bei `lagged`, Trennzeile bei
+  Verbindungsverlust sind da. Nach dem Wiederverbinden lädt der Strom den Rückblick neu, Zeilen
+  können dann doppelt stehen. „Lücke aus dem Journal nachladen“ und „Ältere laden“ fehlen noch.
+  Bei Container-Logs wird die Stufe aus dem Text geschätzt, weil die Engine keine liefert.
+- **Diagramme:** CPU, Arbeitsspeicher mit Swap und Load aus `/host/metrics/history`. Je Container
+  gibt es nur den aktuellen Wert, je Mount keinen Verlauf.
+- **Proxy:** Routen werden gespeichert und über „Anwenden…“ mit Vorschau aktiv, nicht über den
+  Entwurf des Editors. Das entspricht der API (`/caddy/routes/preview` und `/apply`).
+- **Nicht gebaut:** Sortieren der angehefteten Units per Ziehen, Export des Audit-Logs, Vergleich
+  zweier beliebiger Caddy-Versionen (verglichen wird immer mit der aktiven), OIDC-Anmeldung
+  (die API hat sie nicht).

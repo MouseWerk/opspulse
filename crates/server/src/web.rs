@@ -6,7 +6,9 @@ use axum::response::{IntoResponse, Response};
 use rust_embed::RustEmbed;
 
 #[derive(RustEmbed)]
-#[folder = "$CARGO_MANIFEST_DIR/../../frontend/dist"]
+// Relativ zum Crate-Verzeichnis. `$CARGO_MANIFEST_DIR` würde rust-embed nur mit dem
+// Feature `interpolate-folder-path` auflösen; ohne es bliebe der Ordner stillschweigend leer.
+#[folder = "../../frontend/dist"]
 #[allow_missing = true]
 struct Assets;
 
@@ -20,11 +22,7 @@ pub async fn serve(uri: Uri) -> Response {
     if let Some(file) = Assets::get(path).filter(|_| !path.is_empty()) {
         return asset(path, file);
     }
-    let looks_like_file = path
-        .rsplit('/')
-        .next()
-        .is_some_and(|last| last.contains('.'));
-    if looks_like_file {
+    if looks_like_static_file(path) {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     }
     match Assets::get("index.html") {
@@ -36,6 +34,38 @@ pub async fn serve(uri: Uri) -> Response {
         )
             .into_response(),
     }
+}
+
+/// Fehlende statische Dateien bekommen 404 statt `index.html`. Ein Punkt im
+/// letzten Pfadteil reicht dafür nicht als Merkmal: Seiten der App tragen
+/// Namen wie `/units/ssh.service` oder `/quadlets/web.container` in der URL.
+fn looks_like_static_file(path: &str) -> bool {
+    const STATIC_EXT: [&str; 17] = [
+        "js",
+        "mjs",
+        "css",
+        "map",
+        "json",
+        "txt",
+        "html",
+        "ico",
+        "png",
+        "svg",
+        "jpg",
+        "jpeg",
+        "webp",
+        "woff",
+        "woff2",
+        "ttf",
+        "webmanifest",
+    ];
+    if path.starts_with("assets/") {
+        return true;
+    }
+    path.rsplit('/')
+        .next()
+        .and_then(|last| last.rsplit_once('.'))
+        .is_some_and(|(_, ext)| STATIC_EXT.contains(&ext.to_ascii_lowercase().as_str()))
 }
 
 fn asset(path: &str, file: rust_embed::EmbeddedFile) -> Response {
@@ -65,3 +95,20 @@ fn asset(path: &str, file: rust_embed::EmbeddedFile) -> Response {
 pub const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
     img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; \
     object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+
+#[cfg(test)]
+mod tests {
+    use super::looks_like_static_file;
+
+    #[test]
+    fn spa_routes_with_dots_are_not_files() {
+        assert!(!looks_like_static_file("units/ssh.service"));
+        assert!(!looks_like_static_file("quadlets/web.container"));
+        assert!(!looks_like_static_file("containers/app.example-1"));
+        assert!(!looks_like_static_file("heartbeats/3"));
+        assert!(looks_like_static_file("favicon.svg"));
+        assert!(looks_like_static_file("assets/index-abc.js"));
+        assert!(looks_like_static_file("assets/missing"));
+        assert!(looks_like_static_file("theme-init.js"));
+    }
+}

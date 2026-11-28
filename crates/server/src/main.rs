@@ -161,7 +161,11 @@ async fn healthcheck() -> anyhow::Result<()> {
     let listen = std::env::var("OPSPULSE_LISTEN").unwrap_or_else(|_| "0.0.0.0:7480".into());
     let addr: SocketAddr = listen.parse().context("OPSPULSE_LISTEN")?;
     let host = if addr.ip().is_unspecified() {
-        if addr.is_ipv4() { "127.0.0.1".to_string() } else { "[::1]".to_string() }
+        if addr.is_ipv4() {
+            "127.0.0.1".to_string()
+        } else {
+            "[::1]".to_string()
+        }
     } else if addr.is_ipv6() {
         format!("[{}]", addr.ip())
     } else {
