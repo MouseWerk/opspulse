@@ -1,0 +1,13 @@
+socket_path = "/tmp/a.sock"
+socket_group = ""
+allowed_peer_uids = []
+allow_mutations = false
+unit_allowlist = []
+quadlet_users = []
+drift_paths = ["/etc/os-release"]
+[caddy]
+binary = "caddy"
+caddyfile_path = "/etc/caddy/Caddyfile"
+admin_api = "http://localhost:2019"
+reload_method = "admin_api"
+service_unit = "caddy.service"
