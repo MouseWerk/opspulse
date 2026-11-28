@@ -78,7 +78,7 @@ function parts(list: [number | undefined, string][]): ReactNode {
 }
 
 export function OverviewPage() {
-  const { readOnly, mutations, agentUp, me } = usePermissions();
+  const { control, agentUp, me } = usePermissions();
   const ov = useQuery({ queryKey: ['overview'], queryFn: () => api.get<Overview>('/overview'), refetchInterval: 20_000 });
   const live = useQuery<HostMetrics>({ queryKey: ['host-metrics'], queryFn: () => api.get<HostMetrics>('/host/metrics'), staleTime: 60_000, enabled: agentUp });
   const hist = useQuery({ queryKey: ['metrics-history', 1], queryFn: () => api.get<MetricsHistory>('/host/metrics/history', { hours: 1 }), refetchInterval: 60_000 });
@@ -122,9 +122,14 @@ export function OverviewPage() {
 
   return (
     <>
-      {(readOnly || !mutations) && (
+      {control === 'off' && (
         <Notice kind="lock" title="Diese Instanz ist nur lesend.">
-          {readOnly ? 'Steuerbefehle sind auf dem Server abgeschaltet.' : 'Steuerbefehle sind im Agent deaktiviert.'} Du siehst alles, kannst aber nichts starten, stoppen oder anwenden.
+          Steuerbefehle sind auf dem Server abgeschaltet. Du siehst alles, kannst aber nichts starten, stoppen oder anwenden.
+        </Notice>
+      )}
+      {control === 'containers' && (
+        <Notice kind="lock" title="Host-Befehle sind abgeschaltet.">
+          Container kannst du starten, stoppen und neu starten. Units, Caddyfile und Quadlets lassen sich nicht ändern{agentUp ? ', weil der Agent Steuerbefehle ablehnt' : ', weil der Agent nicht antwortet'}.
         </Notice>
       )}
       <PageHeader

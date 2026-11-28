@@ -119,14 +119,52 @@ impl Podman {
         self.snapshot.read().await.clone()
     }
 
+    /// Sucht im Schnappschuss und fragt sonst direkt nach (neue Container
+    /// erscheinen erst mit der nächsten Auffrischung im Schnappschuss).
     pub async fn find(&self, id_or_name: &str) -> Option<ContainerInfo> {
-        self.snapshot
+        let cached = self
+            .snapshot
             .read()
             .await
             .containers
             .iter()
             .find(|c| c.id == id_or_name || c.short_id == id_or_name || c.name == id_or_name)
-            .cloned()
+            .cloned();
+        match cached {
+            Some(c) => Some(c),
+            None => self.lookup(id_or_name).await,
+        }
+    }
+
+    async fn lookup(&self, id_or_name: &str) -> Option<ContainerInfo> {
+        if id_or_name.is_empty()
+            || id_or_name.len() > 128
+            || !id_or_name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+        {
+            return None;
+        }
+        let inspect = self
+            .docker
+            .inspect_container(id_or_name, None::<InspectContainerOptions>)
+            .await
+            .ok()?;
+        let id = inspect.id.clone()?;
+        let mut filters = HashMap::new();
+        filters.insert("id".to_string(), vec![id.clone()]);
+        let summary = self
+            .docker
+            .list_containers(Some(ListContainersOptions {
+                all: true,
+                filters: Some(filters),
+                ..Default::default()
+            }))
+            .await
+            .ok()?
+            .into_iter()
+            .next()?;
+        Some(build_info(summary, Some(inspect), None))
     }
 
     /// Fragt Liste, Details und Ressourcen neu ab und ersetzt den Schnappschuss.

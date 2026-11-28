@@ -157,7 +157,7 @@ export function PortsPage() {
       ),
     },
     { id: 'proc', header: 'Prozess', cell: (p) => (p.process ? <Two mono top={p.process.name} bottom={'PID ' + p.process.pid + (p.process.user ? ', ' + p.process.user : '')} /> : <span className="subtle">unbekannt</span>), sort: (p) => p.process?.name },
-    { id: 'unit', header: 'Unit', hide: 'md', cell: (p) => (p.process?.unit ? <Link className="mono" to={'/units/' + encodeURIComponent(p.process.unit)}>{p.process.unit}</Link> : <span className="subtle">–</span>), sort: (p) => p.process?.unit },
+    { id: 'unit', header: 'Unit', hide: 'lg', cell: (p) => (p.process?.unit ? <Link className="mono" to={'/units/' + encodeURIComponent(p.process.unit)}>{p.process.unit}</Link> : <span className="subtle">–</span>), sort: (p) => p.process?.unit },
   ];
   const all = q.data ?? [];
   return (

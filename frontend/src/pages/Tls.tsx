@@ -102,7 +102,7 @@ export function TlsPage() {
           </Load>
         </Panel>
         {cur && (
-          <Panel className="detail" flush title={<span className="trunc">{cur.name}</span>} aside={<Button variant="ghost" iconOnly icon={Pencil} label="Bearbeiten…" gate={op} onClick={() => { setErr(null); setForm({ id: cur.id, name: cur.name, host: cur.host, port: String(cur.port), sni: cur.sni, protocol: cur.protocol, verify_chain: cur.verify_chain, custom_ca_pem: '', warn: cur.warn_days.join(', '), interval: String(cur.check_interval_seconds / 3600), enabled: cur.enabled }); }} />}>
+          <Panel className="detail" flush title={<span className="trunc" title={cur.name}>{cur.name}</span>} aside={<Button variant="ghost" iconOnly icon={Pencil} label="Bearbeiten…" gate={op} onClick={() => { setErr(null); setForm({ id: cur.id, name: cur.name, host: cur.host, port: String(cur.port), sni: cur.sni, protocol: cur.protocol, verify_chain: cur.verify_chain, custom_ca_pem: '', warn: cur.warn_days.join(', '), interval: String(cur.check_interval_seconds / 3600), enabled: cur.enabled }); }} />}>
             <div className="panel-body stack">
               <LinkButton to="/tls" icon={ArrowLeft} variant="ghost" className="back-narrow" style={{ justifySelf: 'start' }}>Alle Endpunkte</LinkButton>
               <p><Status st={st.tls(cur.last_status, cur.enabled)} />{cur.days_left != null && <span className="muted">, {cur.days_left < 0 ? 'abgelaufen ' + daysLabel(cur) : 'noch ' + daysLabel(cur)}</span>}{reached(cur) && <span className="muted">. {reached(cur)}.</span>}</p>

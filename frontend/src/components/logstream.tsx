@@ -259,7 +259,7 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
                     <span className="ms">{ms}</span>
                   </time>
                   {it.level === 'err' ? <StatusGlyph kind="crit" label="Fehler" className="lv" /> : it.level === 'warn' ? <StatusGlyph kind="warn" label="Warnung" className="lv" /> : <span />}
-                  <span className="msg">{needle ? mark(it.text, needle) : it.text}</span>
+                  <span className="msg" title={wrap ? undefined : it.text}>{needle ? mark(it.text, needle) : it.text}</span>
                 </div>
               </div>
             );

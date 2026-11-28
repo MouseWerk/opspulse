@@ -407,7 +407,7 @@ Schatten und Ringe von shadcn entfallen.
 | `Drawer` (Seitenfach) | shadcn `Sheet` | 480 px von rechts, mobil ganze Seite |
 | `Popover`, `DropdownMenu`, `Tooltip` | shadcn | Fläche `--surface-3` |
 | `CommandPalette` | shadcn `Command` (cmdk) | Siehe 12.6 |
-| `Toast` | shadcn `Sonner` | Unten rechts über der Statuszeile, mobil über der Tab-Leiste. Nur Rückmeldung auf eigene Aktionen, nie für Alerts |
+| `Toast` | shadcn `Sonner` | Am Computer unten links im Inhaltsbereich, am Telefon oben unter der Kopfzeile: dort sitzt nie eine Hauptaktion (Seitenkopf, Seitenfach und Dialogfuß liegen rechts, mittig oder unten). Meldungen fangen keine Klicks ab. Nur Rückmeldung auf eigene Aktionen, nie für Alerts |
 | `EmptyState`, `ErrorState`, `Skeleton` | eigen | Siehe 11 |
 | `StatusLine`, `Sidebar`, `TabBar`, `PageHeader` | eigen | Siehe 3.2 |
 | `RelativeTime` | eigen | „vor 4 Min.“, Tooltip mit vollem Zeitstempel, aktualisiert sich einmal je Minute |
@@ -1264,3 +1264,13 @@ Die Ausnahme für Formulare mit gemeinsamem „Speichern“ gehört laut `princi
 - **Nicht gebaut:** Sortieren der angehefteten Units per Ziehen, Export des Audit-Logs, Vergleich
   zweier beliebiger Caddy-Versionen (verglichen wird immer mit der aktiven), OIDC-Anmeldung
   (die API hat sie nicht).
+
+- **Steuerung in drei Stufen:** Die Statuszeile zeigt „Steuerung: an“, „Steuerung: nur Container“
+  (Server erlaubt Steuerbefehle, der Agent nicht oder er antwortet nicht) oder „Steuerung: nur
+  lesend“. Container starten läuft ohne Rückfrage, Stoppen und Neustarten fragen nach.
+- **Monaco** ist ohne Lader-Paket eingebunden, weil dessen Voreinstellung eine CDN-Adresse im Code
+  trägt. `npm run check:offline` prüft, dass der Build keine Adresse nach außen enthält, die nicht
+  als nie abgerufenes Literal mit Begründung erlaubt ist.
+- **Layout-Prüfung:** `npm run test:e2e` (Playwright, `frontend/e2e/`) geht alle Routen in sechs
+  Breiten und beiden Themes durch: Konsole und Netz, waagerechtes Rollen, Überlappung, Hover über
+  alles Bedienbare, Fokusring, gekürzter Text, Dialoge, Seitenfächer, Palette und Meldungen.

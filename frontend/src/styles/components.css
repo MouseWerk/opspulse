@@ -207,8 +207,9 @@ h2.sec { font-size: var(--text-md); line-height: var(--text-md--line-height); fo
 .tbl tbody tr:hover { background: var(--bg-hover); }
 .tbl tbody tr[aria-selected="true"] { background: var(--bg-active); }
 .tbl tbody tr[data-href], .tbl tbody tr[data-select] { cursor: pointer; }
-.tbl .name { white-space: nowrap; font-weight: var(--font-weight-strong); color: var(--text); font-size: var(--text-base); }
-.tbl .two { display: grid; gap: 0; min-width: 0; }
+.tbl .name { overflow-wrap: anywhere; font-weight: var(--font-weight-strong); color: var(--text); font-size: var(--text-base); }
+.tbl .two { display: grid; gap: 0; min-width: 8rem; }
+.tbl .two > * { min-width: 0; overflow-wrap: anywhere; }
 .tbl .two small { font-size: var(--text-xs); color: var(--text-subtle); }
 .tbl .row-actions { display: flex; gap: 0.125rem; justify-content: flex-end; }
 .tbl .row-actions { align-items: center; }
@@ -321,6 +322,7 @@ body.ro .row-actions { visibility: hidden; }
 .lage-row .say { color: var(--text-muted); min-width: 0; padding: 0.375rem 0; }
 .lage-row .say b { color: var(--text); font-weight: var(--font-weight-regular); }
 .res { display: grid; gap: 0.875rem; }
+.res-row > :first-child { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .res-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: baseline; }
 .res-row .meter { grid-column: 1 / -1; }
 .res-row .val { font-family: var(--font-mono); font-size: var(--text-sm); }
@@ -548,4 +550,37 @@ textarea.input { height: auto; padding: 0.5rem 0.625rem; line-height: var(--text
     .notice .body { flex-basis: calc(100% - 2rem); }
     .notice > .btn { margin-left: 1.625rem; }
   }
+}
+
+@layer components {
+  /* Meldungen: Lage siehe main.tsx. */
+  [data-sonner-toaster][data-y-position="bottom"] { left: calc(var(--shell-nav-w) + 1rem) !important; bottom: calc(var(--shell-status-h) + 1rem) !important; }
+  [data-sonner-toaster][data-y-position="top"] { top: 3.25rem !important; }
+  [data-sonner-toast].toast { pointer-events: none; }
+  @media (max-width: 79.99rem) { [data-sonner-toaster][data-y-position="bottom"] { left: calc(var(--shell-rail-w) + 1rem) !important; } }
+}
+
+@layer components {
+  /* Telefon: in Tabellen darf alles umbrechen, damit keine Tabelle seitlich rollen muss. */
+  @container main (max-width: 39.99rem) {
+    .tbl td, .tbl td.nowrap, .tbl td .nowrap, .tbl td .mono { white-space: normal; overflow-wrap: anywhere; }
+    .tbl .two { min-width: 0; }
+    .cellbar { display: block; }
+    .cellbar .meter { display: none; }
+  }
+  /* Statuszeile: der Hostname gibt zuerst nach, alles andere bleibt ganz sichtbar. */
+  .statusline > * { flex: none; }
+  .statusline > .seg-host { flex: 0 1 auto; min-width: 3rem; overflow: hidden; }
+  .statusline > .seg-host > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .statusline > .grow { flex: 1 1 0; min-width: 0; padding: 0; }
+  @media (max-width: 63.99rem) { .statusline .s-mid { display: none; } }
+}
+
+@layer components {
+  /* Seitenfach: Kopf und Fuß stehen fest, nur der Inhalt rollt. So liegt nie ein Feld unter dem Fuß. */
+  .drawer { overflow: hidden; }
+  .drawer-head, .drawer-foot { position: static; flex: none; }
+  .drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .panel-head { flex-wrap: wrap; }
+  .panel-head h2 { flex-wrap: wrap; }
 }

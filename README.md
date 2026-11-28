@@ -201,24 +201,52 @@ ping before `systemctl reboot`.
 
 ### Containers managed by Docker
 
-OpsPulse speaks the Docker-compatible API, so it can also watch a Docker host. Do not mount the
-Docker socket: it grants root. Put a read-only proxy in front and point the server at it:
+OpsPulse speaks the Docker-compatible API, so it can also watch and control a Docker host. Do not
+mount the Docker socket: it grants root. Put a filtering proxy in front of it.
+`deploy/docker-socket-proxy.cfg` allows exactly what OpsPulse needs: reading containers (list,
+details, stats, logs) and start, stop and restart. Create, delete, exec, kill, images, networks and
+volumes are refused. The stock `POST=1` switch of the proxy image would allow all of those.
 
 ```bash
+install -m 0644 deploy/docker-socket-proxy.cfg /etc/opspulse/docker-socket-proxy.cfg
 docker run -d --name opspulse-sockproxy --restart unless-stopped -p 127.0.0.1:2375:2375 \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro -e CONTAINERS=1 -e POST=0 \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  -v /etc/opspulse/docker-socket-proxy.cfg:/usr/local/etc/haproxy/haproxy.cfg.template:ro \
   tecnativa/docker-socket-proxy
-# server: OPSPULSE_PODMAN_SOCKET=tcp://127.0.0.1:2375, OPSPULSE_READ_ONLY=true
+# server: OPSPULSE_PODMAN_SOCKET=tcp://127.0.0.1:2375 (container with Network=host)
 ```
 
-The container then needs `Network=host` (or another route to that port).
+For read-only access remove the `control` line from the proxy config, or set `OPSPULSE_READ_ONLY=true`.
 
 ## Development
 
 ```bash
-cargo test --workspace
+cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cd frontend && npm ci && npm run dev   # proxies /api to 127.0.0.1:7480
+cargo test --workspace
+
+cd frontend
+npm ci
+npm run dev            # proxies /api to 127.0.0.1:7481
+npm run build          # typecheck, lint, production build into dist/
+npm test               # unit tests (style guards)
+npm run check:offline  # fails if the build references an external host
 ```
 
-Running the server locally without a host agent works; host pages then show "agent unreachable".
+The server embeds `frontend/dist` at compile time; build the frontend first.
+
+### Layout tests
+
+`npm run test:e2e` drives Chromium through every screen at six widths (360 to 1920 px) in both
+themes: console and network errors, horizontal scrolling, overlapping elements, hover over every
+control (tooltips inside the viewport, no layout shift), focus rings, truncated text without full
+text, dialogs, drawers, the command palette and toasts. It needs a running server and an admin
+login; it creates its own test data (prefix `e2e-`) and removes it afterwards, and it never presses
+a button that changes the host.
+
+```bash
+npx playwright install chromium
+OPSPULSE_E2E_URL=http://127.0.0.1:7481 OPSPULSE_E2E_USER=admin OPSPULSE_E2E_PASSWORD=... npm run test:e2e
+```
+
+Run it against a server with `OPSPULSE_READ_ONLY=true`.

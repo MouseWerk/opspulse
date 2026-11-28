@@ -5,7 +5,9 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
   { files: ['src/test/**/*.ts'], languageOptions: { globals: globals.node } },
-  { ignores: ['dist', 'node_modules'] },
+  { ignores: ['dist', 'node_modules', 'e2e/.state'] },
+  { files: ['e2e/**/*.ts', 'playwright.config.ts', 'scripts/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['e2e/lib/inpage.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
   { files: ['public/**/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
   js.configs.recommended,
   ...tseslint.configs.recommended,

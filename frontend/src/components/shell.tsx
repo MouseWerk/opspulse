@@ -43,7 +43,7 @@ function Clock() {
 }
 
 export function Shell() {
-  const { me, sys, host, controlsOff, readOnly, agentUp } = usePermissions();
+  const { me, sys, host, control, agentUp } = usePermissions();
   const live = useLive();
   const alerts = useFiringAlerts().data ?? [];
   const nav = useNavigate();
@@ -120,7 +120,15 @@ export function Shell() {
       Agent verbunden
     </span>
   );
-  const offReason = readOnly ? 'Der Server läuft nur lesend. Steuerbefehle sind abgeschaltet.' : 'Steuerbefehle sind im Agent deaktiviert.';
+  const controlText = control === 'off' ? 'Steuerung: nur lesend' : control === 'containers' ? 'Steuerung: nur Container' : 'Steuerung: an';
+  const controlTip =
+    control === 'off'
+      ? 'Der Server läuft nur lesend. Weder Container noch Host-Befehle lassen sich auslösen.'
+      : control === 'containers'
+        ? agentUp
+          ? 'Container kannst du steuern. Host-Befehle (Units, Caddyfile, Quadlets) sind im Agent abgeschaltet.'
+          : 'Container kannst du steuern. Host-Befehle gehen nicht, weil der Agent nicht antwortet.'
+        : 'Container und Host-Befehle lassen sich auslösen, soweit deine Rolle reicht.';
 
   return (
     <div className="shell">
@@ -175,15 +183,15 @@ export function Shell() {
       </nav>
 
       <header className="topbar">
-        <span className="host trunc">{hostname}</span>
+        <span className="host trunc" title={hostname}>{hostname}</span>
         <span className={cn('seg', !agentUp && 'seg-crit')}>
           {agentUp ? <i className="live-dot" /> : <StatusGlyph kind="crit" />}
           Agent
         </span>
-        {controlsOff && (
-          <span className="seg seg-ro">
+        {control !== 'on' && (
+          <span className={cn('seg', control === 'off' && 'seg-ro')} title={controlTip}>
             <Lock className="i" />
-            nur lesend
+            {control === 'off' ? 'nur lesend' : 'nur Container'}
           </span>
         )}
         <button type="button" className="btn btn-icon" onClick={() => setPalette(true)} aria-label="Suchen und springen">
@@ -200,25 +208,18 @@ export function Shell() {
       </main>
 
       <footer className="statusline" aria-label="Statuszeile">
-        <span title="Host">
+        <span className="seg-host" title={hostname}>
           <Server className="i" />
-          {hostname}
+          <span>{hostname}</span>
         </span>
         {agentSeg}
         {!live.connected && live.lostAt != null && <span className="seg-crit">Live getrennt seit {clock(new Date(live.lostAt))}</span>}
-        {controlsOff ? (
-          <Tip text={offReason}>
-            <button type="button" className="seg-ro">
-              <Lock className="i" />
-              Steuerung: nur lesend
-            </button>
-          </Tip>
-        ) : (
-          <span>
-            <Check className="i" />
-            Steuerung: an
-          </span>
-        )}
+        <Tip text={controlTip}>
+          <button type="button" className={control === 'off' ? 'seg-ro' : undefined} data-control-state={control}>
+            {control === 'on' ? <Check className="i" /> : <Lock className="i" />}
+            {controlText}
+          </button>
+        </Tip>
         {crit > 0 && (
           <NavLink to="/alerts">
             <StatusGlyph kind="crit" />
@@ -226,7 +227,7 @@ export function Shell() {
           </NavLink>
         )}
         {warn > 0 && (
-          <NavLink to="/alerts" className={crit > 0 ? 's-wide' : undefined}>
+          <NavLink to="/alerts" className={crit > 0 ? 's-wide' : 's-mid'}>
             <StatusGlyph kind="warn" />
             {warn === 1 ? '1 Warnung' : warn + ' Warnungen'}
           </NavLink>

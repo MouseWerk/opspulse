@@ -165,12 +165,12 @@ export function DiffView({ lines, title, action, label, empty }: { lines: DiffLi
                 <div className={cn('dl !min-w-0', l?.type === 'del' && 'del')} style={{ gridTemplateColumns: '2.5rem 1.25rem minmax(0,1fr)' }}>
                   <b>{l?.a ?? ''}</b>
                   {l?.type === 'del' ? <em aria-label="entfernt">−</em> : <em> </em>}
-                  <span className="overflow-hidden text-ellipsis">{l?.text ?? ''}</span>
+                  <span className="overflow-hidden text-ellipsis" title={l?.text}>{l?.text ?? ''}</span>
                 </div>
                 <div className={cn('dl !min-w-0', r?.type === 'add' && 'add')} style={{ gridTemplateColumns: '2.5rem 1.25rem minmax(0,1fr)' }}>
                   <b>{r?.b ?? ''}</b>
                   {r?.type === 'add' ? <em aria-label="hinzugefügt">+</em> : <em> </em>}
-                  <span className="overflow-hidden text-ellipsis">{r?.text ?? ''}</span>
+                  <span className="overflow-hidden text-ellipsis" title={r?.text}>{r?.text ?? ''}</span>
                 </div>
               </div>
             ),

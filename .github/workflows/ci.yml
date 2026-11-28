@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck, lint, build
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+      - name: No external references in the build
+        run: npm run check:offline
+
+  image:
+    runs-on: ubuntu-24.04
+    needs: [rust, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container image
+        run: docker build -f Containerfile -t opspulse:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name ops -p 127.0.0.1:7480:7480 \
+            -e OPSPULSE_SECRET_KEY="$(head -c 32 /dev/urandom | base64)" \
+            -e OPSPULSE_PODMAN_SOCKET= -e OPSPULSE_COOKIE_SECURE=false opspulse:ci
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:7480/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:7480/ | grep -q '<div id="root">'
+          docker exec ops /usr/local/bin/opspulse-server healthcheck
+          docker logs ops

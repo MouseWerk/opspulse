@@ -59,7 +59,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     return (
                       <Command.Item key={c.id} className="palette-item" value={'container ' + c.name + ' ' + c.image} onSelect={() => go('/containers/' + encodeURIComponent(c.name))}>
                         <Box className="i" />
-                        <span className="mono trunc">{c.name}</span>
+                        <span className="mono trunc" title={c.name}>{c.name}</span>
                         <span className="hint">
                           <StatusGlyph kind={s.kind} />
                           {s.label}
@@ -76,7 +76,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     return (
                       <Command.Item key={u.id} className="palette-item" value={'unit ' + u.unit_name + ' ' + u.display_name} onSelect={() => go('/units/' + encodeURIComponent(u.unit_name) + (u.scope_user ? '?user=' + encodeURIComponent(u.scope_user) : ''))}>
                         <Cog className="i" />
-                        <span className="mono trunc">{u.unit_name}</span>
+                        <span className="mono trunc" title={u.unit_name}>{u.unit_name}</span>
                         <span className="hint">
                           <StatusGlyph kind={s.kind} />
                           {s.label}
@@ -93,7 +93,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     return (
                       <Command.Item key={h.id} className="palette-item" value={'heartbeat ' + h.name} onSelect={() => go('/heartbeats/' + h.id)}>
                         <HeartPulse className="i" />
-                        <span className="trunc">{h.name}</span>
+                        <span className="trunc" title={h.name}>{h.name}</span>
                         <span className="hint">
                           <StatusGlyph kind={s.kind} />
                           {s.label}

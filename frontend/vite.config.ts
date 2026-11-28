@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';
@@ -24,4 +24,6 @@ export default defineConfig({
     chunkSizeWarningLimit: 4000,
   },
   worker: { format: 'es' },
+  // Die Playwright-Suite unter e2e/ läuft getrennt (npm run test:e2e).
+  test: { include: ['src/**/*.test.{ts,tsx}'] },
 });

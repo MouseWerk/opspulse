@@ -80,9 +80,9 @@ function Deliveries() {
               <h3 className="label">Zustellungen</h3>
               {e.deliveries.length === 0 && <p className="muted">Keine Weiterleitung passte auf dieses Ereignis. Es wurde angenommen, aber nirgends zugestellt.</p>}
               {e.deliveries.map((x) => (
-                <Panel key={x.id} flush title={<>{x.target_name ?? 'gelöschtes Ziel'} <Status st={st.delivery(x.status)} /></>} aside={(x.status === 'failed' || x.status === 'dead') && <Button icon={RotateCw} gate={gate({ role: 'operator' })} onClick={() => void act(() => api.post(`/relay/deliveries/${x.id}/retry`), 'Neuer Versuch eingereiht.', ['relay-events', 'relay-event'])}>Erneut versuchen</Button>}>
+                <Panel key={x.id} flush title={x.target_name ?? 'gelöschtes Ziel'} aside={(x.status === 'failed' || x.status === 'dead') && <Button icon={RotateCw} gate={gate({ role: 'operator' })} onClick={() => void act(() => api.post(`/relay/deliveries/${x.id}/retry`), 'Neuer Versuch eingereiht.', ['relay-events', 'relay-event'])}>Erneut versuchen</Button>}>
                   <div className="panel-body stack">
-                    <KV items={[['Versuche', `${x.attempt_count} von ${x.max_attempts}`], ['Nächster Versuch', x.status === 'delivered' || x.status === 'dead' ? '–' : <Rel at={x.next_attempt_at} />], ['Letzter Status', x.last_http_status ? <Mono>HTTP {x.last_http_status}</Mono> : '–'], ...(x.last_error ? [['Letzter Fehler', x.last_error] as [string, React.ReactNode]] : [])]} />
+                    <KV items={[['Zustand', <Status key="s" st={st.delivery(x.status)} />], ['Versuche', `${x.attempt_count} von ${x.max_attempts}`], ['Nächster Versuch', x.status === 'delivered' || x.status === 'dead' ? '–' : <Rel at={x.next_attempt_at} />], ['Letzter Status', x.last_http_status ? <Mono>HTTP {x.last_http_status}</Mono> : '–'], ...(x.last_error ? [['Letzter Fehler', x.last_error] as [string, React.ReactNode]] : [])]} />
                     {x.attempts.length > 0 && (
                       <div className="tbl-wrap"><table className="tbl">
                         <thead><tr><th>Zeit</th><th>Ergebnis</th><th className="num">Dauer</th></tr></thead>

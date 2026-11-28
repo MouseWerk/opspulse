@@ -11,7 +11,8 @@ import { bytes, dateTime, duration, groupHash, int, NBSP } from '@/lib/format';
 import { usePermissions } from '@/lib/session';
 import * as st from '@/lib/status';
 import type { ContainerDetail, LogLine, ProxyRoute } from '@/lib/types';
-import { ContainerActionDialog, portsText, useContainers, type ContainerAction } from './Containers';
+import { ContainerActionDialog, portsText, startContainer, useContainers, type ContainerAction } from './Containers';
+import { useAct } from '@/lib/act';
 
 export function ContainerPage() {
   const { id = '' } = useParams();
@@ -21,6 +22,7 @@ export function ContainerPage() {
   const ctl = gate({ role: 'operator', via: 'container' });
   const [action, setAction] = useState<ContainerAction | null>(null);
   const list = useContainers();
+  const act = useAct();
   const q = useQuery({ queryKey: ['container', id], queryFn: () => api.get<ContainerDetail>('/containers/' + encodeURIComponent(id)), refetchInterval: 10_000 });
   const routes = useQuery({ queryKey: ['caddy-routes'], queryFn: () => api.get<ProxyRoute[]>('/caddy/routes'), staleTime: 60_000, retry: false });
 
@@ -89,7 +91,7 @@ export function ContainerPage() {
               <Button icon={Square} gate={ctl} onClick={() => setAction('stop')}>Stoppen…</Button>
             </>
           ) : (
-            <Button icon={Play} gate={ctl} onClick={() => setAction('start')}>Starten…</Button>
+            <Button icon={Play} gate={ctl} onClick={() => void startContainer(act, c)}>Starten</Button>
           )
         }
       />

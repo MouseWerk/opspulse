@@ -7,7 +7,7 @@ import { Empty, ErrorBox, Mono, Notice, PageHeader, Panel, SkeletonRows } from '
 import { Meter, Status, StatusGlyph } from '@/components/status';
 import { DataTable, type Column } from '@/components/table';
 import { Button, Chip } from '@/components/ui';
-import { useRun } from '@/lib/act';
+import { useAct, useRun } from '@/lib/act';
 import { api } from '@/lib/api';
 import { bytes, duration, int, NBSP, shortHash } from '@/lib/format';
 import { usePermissions } from '@/lib/session';
@@ -15,6 +15,11 @@ import * as st from '@/lib/status';
 import type { ContainerInfo, ContainerList, ProxyRoute } from '@/lib/types';
 
 export type ContainerAction = 'start' | 'stop' | 'restart';
+
+/** Starten ist folgenlos und läuft ohne Rückfrage. Stoppen und Neustarten fragen nach. */
+export function startContainer(act: ReturnType<typeof useAct>, c: ContainerInfo) {
+  return act(() => api.post(`/containers/${encodeURIComponent(c.id)}/start`), `${c.name} wird gestartet.`, ['containers', 'container', 'overview']);
+}
 
 export function portsText(c: ContainerInfo): string[] {
   const seen = new Set<string>();
@@ -76,6 +81,7 @@ export function ContainersPage() {
   const { gate, readOnly } = usePermissions();
   const ctl = gate({ role: 'operator', via: 'container' });
   const q = useContainers();
+  const act = useAct();
   const [target, setTarget] = useState<{ c: ContainerInfo; action: ContainerAction } | null>(null);
 
   const set = (k: string, v: string) => {
@@ -144,7 +150,7 @@ export function ContainersPage() {
               <Button variant="ghost" iconOnly icon={Square} label={`${c.name} stoppen…`} gate={ctl} onClick={() => setTarget({ c, action: 'stop' })} />
             </>
           ) : (
-            <Button variant="ghost" iconOnly icon={Play} label={`${c.name} starten…`} gate={ctl} onClick={() => setTarget({ c, action: 'start' })} />
+            <Button variant="ghost" iconOnly icon={Play} label={`${c.name} starten`} gate={ctl} onClick={() => void startContainer(act, c)} />
           )}
         </div>
       ),

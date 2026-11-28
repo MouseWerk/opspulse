@@ -98,7 +98,7 @@ export function DriftPage() {
           </Load>
         </Panel>
         {cur && (
-          <Panel className="detail" flush title={<span className="mono trunc">{cur.path}</span>} aside={<Button variant="ghost" iconOnly icon={Pencil} label="Bearbeiten…" gate={admin} onClick={() => { setErr(null); setForm({ id: cur.id, path: cur.path, label: cur.label, interval: String(cur.check_interval_seconds / 60), store_content: cur.store_content, enabled: cur.enabled }); }} />}>
+          <Panel className="detail" flush title={<span className="mono trunc" title={cur.path}>{cur.path}</span>} aside={<Button variant="ghost" iconOnly icon={Pencil} label="Bearbeiten…" gate={admin} onClick={() => { setErr(null); setForm({ id: cur.id, path: cur.path, label: cur.label, interval: String(cur.check_interval_seconds / 60), store_content: cur.store_content, enabled: cur.enabled }); }} />}>
             <div className="panel-body stack">
               <LinkButton to="/drift" icon={ArrowLeft} variant="ghost" className="back-narrow" style={{ justifySelf: 'start' }}>Alle Dateien</LinkButton>
               <p><Status st={st.drift(cur.last_status, cur.enabled)} />{cur.label && <span className="muted">. {cur.label}</span>}</p>

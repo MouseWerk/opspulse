@@ -218,7 +218,7 @@ function Detail({ h, onEdit, onDelete, act }: { h: Heartbeat; onEdit: () => void
     <Panel
       className="detail"
       flush
-      title={<span className="trunc">{h.name}</span>}
+      title={<span className="trunc" title={h.name}>{h.name}</span>}
       aside={<Button variant="ghost" iconOnly icon={Pencil} label="Bearbeiten…" gate={op} onClick={onEdit} />}
     >
       <div className="panel-body stack">

@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { App } from './App';
+import { useNarrow } from './components/code';
 import { ApiError } from './lib/api';
 import './styles/index.css';
 
@@ -22,6 +23,23 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * Meldungen liegen dort, wo keine Hauptaktion sitzt: am Computer unten links im Inhaltsbereich
+ * (Seitenköpfe, Seitenfach und Dialogfüße liegen rechts oder mittig), am Telefon oben unter der
+ * Kopfzeile (Dialoge kommen dort von unten). Sie fangen keine Klicks ab.
+ */
+function Toasts() {
+  const narrow = useNarrow();
+  return (
+    <Toaster
+      position={narrow ? 'top-center' : 'bottom-left'}
+      visibleToasts={3}
+      gap={8}
+      toastOptions={{ unstyled: true, classNames: { toast: 'toast', title: '', description: 'muted', actionButton: 'btn', cancelButton: 'btn btn-ghost' } }}
+    />
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
@@ -29,14 +47,7 @@ createRoot(document.getElementById('root')!).render(
         <BrowserRouter>
           <App />
         </BrowserRouter>
-        <Toaster
-          position="bottom-right"
-          visibleToasts={3}
-          gap={8}
-          toastOptions={{ unstyled: true, classNames: { toast: 'toast', title: '', description: 'muted', actionButton: 'btn', cancelButton: 'btn btn-ghost' } }}
-          offset={{ bottom: '3rem', right: '1rem' }}
-          mobileOffset={{ bottom: '4.5rem' }}
-        />
+        <Toasts />
       </RTooltip.Provider>
     </QueryClientProvider>
   </StrictMode>,

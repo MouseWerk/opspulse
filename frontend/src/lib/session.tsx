@@ -58,8 +58,12 @@ export function usePermissions() {
   const readOnly = sys?.read_only ?? false;
   const agentUp = sys?.agent.reachable ?? true;
   const mutations = host?.mutations_allowed ?? true;
-  /** Steuerung über den Agent ist für die ganze Instanz aus. */
-  const controlsOff = readOnly || (agentUp && !mutations);
+  /** Container steuert der Server selbst: nur sein Schalter zählt. */
+  const containerControl = !readOnly;
+  /** Host-Befehle (Units, Caddy, Quadlets) brauchen dazu den Agent und dessen Freigabe. */
+  const hostControl = !readOnly && agentUp && mutations;
+  const controlsOff = !hostControl;
+  const control: 'on' | 'containers' | 'off' = hostControl ? 'on' : containerControl ? 'containers' : 'off';
 
   const gate = useCallback(
     (req: GateRequest): Gate => {
@@ -82,8 +86,8 @@ export function usePermissions() {
   );
 
   return useMemo(
-    () => ({ me, sys, host, readOnly, agentUp, mutations, controlsOff, gate, isAdmin: me?.role === 'admin', isOperator: LEVEL[me?.role ?? 'viewer'] >= 1 }),
-    [me, sys, host, readOnly, agentUp, mutations, controlsOff, gate],
+    () => ({ me, sys, host, readOnly, agentUp, mutations, controlsOff, containerControl, hostControl, control, gate, isAdmin: me?.role === 'admin', isOperator: LEVEL[me?.role ?? 'viewer'] >= 1 }),
+    [me, sys, host, readOnly, agentUp, mutations, controlsOff, containerControl, hostControl, control, gate],
   );
 }
 

@@ -1,5 +1,6 @@
 // Monaco lokal gebündelt: Kern-API, wenige Editor-Funktionen, zwei eigene Sprachen.
-// Kein CDN-Lader, der Worker kommt aus dem eigenen Bundle (CSP: worker-src 'self' blob:).
+// Ohne Lader-Paket: dessen Voreinstellung trägt eine CDN-Adresse im Code, die im Bundle nichts
+// zu suchen hat. Der Worker kommt aus dem eigenen Bundle (CSP: worker-src 'self' blob:).
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import 'monaco-editor/features/codeEditor/register.js';
 import 'monaco-editor/features/codicon/register.js';
@@ -16,14 +17,11 @@ import 'monaco-editor/features/hover/register.js';
 import 'monaco-editor/features/indentation/register.js';
 import 'monaco-editor/features/wordHighlighter/register.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
-import { loader } from '@monaco-editor/react';
 import { token } from './theme';
 
 (self as unknown as { MonacoEnvironment: { getWorker: () => Worker } }).MonacoEnvironment = {
   getWorker: () => new EditorWorker(),
 };
-
-loader.config({ monaco: monaco as unknown as NonNullable<Parameters<typeof loader.config>[0]['monaco']> });
 
 monaco.languages.register({ id: 'caddyfile' });
 monaco.languages.setLanguageConfiguration('caddyfile', {
