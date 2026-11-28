@@ -89,6 +89,8 @@ function FileTab() {
   const [text, setText] = useState<string | null>(null);
   const [base, setBase] = useState<string | null>(null);
   const [sel, setSel] = useState<'draft' | number>('draft');
+  /** Womit die gewählte Version verglichen wird: mit der aktiven oder mit einer beliebigen anderen. */
+  const [cmp, setCmp] = useState<'active' | number>('active');
   const [check, setCheck] = useState<{ text: string; res: CaddyValidation; at: Date } | null>(null);
   const [checking, setChecking] = useState(false);
   const [checkErr, setCheckErr] = useState<string | null>(null);
@@ -127,8 +129,12 @@ function FileTab() {
   const draftLines = useMemo(() => (dirty && text != null ? diffTexts(active, text) : []), [dirty, text, active]);
   const stat = diffStat(draftLines);
   const snap = useQuery({ queryKey: ['caddy-snapshot', sel], queryFn: () => api.get<CaddySnapshotDetail>('/caddy/snapshots/' + sel), enabled: typeof sel === 'number', staleTime: 300_000 });
-  const snapLines = useMemo(() => (snap.data ? diffTexts(active, snap.data.content) : []), [snap.data, active]);
-  const lost = useMemo(() => (snap.data ? diffStat(snapLines) : null), [snap.data, snapLines]);
+  const baseSnap = useQuery({ queryKey: ['caddy-snapshot', cmp], queryFn: () => api.get<CaddySnapshotDetail>('/caddy/snapshots/' + cmp), enabled: typeof cmp === 'number' && typeof sel === 'number', staleTime: 300_000 });
+  const custom = typeof cmp === 'number' && cmp !== sel;
+  const baseText = custom ? baseSnap.data?.content : active;
+  const snapLines = useMemo(() => (snap.data && baseText != null ? diffTexts(baseText, snap.data.content) : []), [snap.data, baseText]);
+  // Was ein Zurücksetzen kostet, bemisst sich immer an der aktiven Version.
+  const lost = useMemo(() => (snap.data ? diffStat(diffTexts(active, snap.data.content)) : null), [snap.data, active]);
 
   const validate = async () => {
     if (text == null) return;
@@ -225,7 +231,7 @@ function FileTab() {
                 <Load q={snap} what="Die Version konnte nicht geladen werden.">
                   {(sd) => (
                     <>
-                      {sd.is_active ? (
+                      {sd.is_active && !custom ? (
                         <div className="editor">
                           <div className="editor-bar"><span className="file"><FileText className="i" /><strong>Version {sd.id}</strong><Tag kind="ok">aktiv</Tag></span></div>
                           <CodeView text={sd.content} label={'Caddyfile, Version ' + sd.id} />
@@ -233,10 +239,10 @@ function FileTab() {
                       ) : (
                         <DiffView
                           lines={snapLines}
-                          label={`Unterschiede zwischen der aktiven Version und Version ${sd.id}`}
-                          title={<>Die aktive <strong>Version {activeSnap?.id ?? ''}</strong> gegen <strong>Version {sd.id}</strong></>}
-                          empty="Diese Version ist inhaltlich gleich der aktiven."
-                          action={sd.validation_status !== 'invalid' && <Button icon={Undo2} gate={applyGate} onClick={() => setRollback(sd)}>Auf Version {sd.id} zurücksetzen…</Button>}
+                          label={custom ? `Unterschiede zwischen Version ${cmp} und Version ${sd.id}` : `Unterschiede zwischen der aktiven Version und Version ${sd.id}`}
+                          title={custom ? <><strong>Version {cmp}</strong> gegen <strong>Version {sd.id}</strong></> : <>Die aktive <strong>Version {activeSnap?.id ?? ''}</strong> gegen <strong>Version {sd.id}</strong></>}
+                          empty={custom && baseSnap.isPending ? 'Lädt…' : custom ? 'Die beiden Versionen sind inhaltlich gleich.' : 'Diese Version ist inhaltlich gleich der aktiven.'}
+                          action={!sd.is_active && sd.validation_status !== 'invalid' && <Button icon={Undo2} gate={applyGate} onClick={() => setRollback(sd)}>Auf Version {sd.id} zurücksetzen…</Button>}
                         />
                       )}
                       {(sd.apply_error || (sd.validation_status === 'invalid' && sd.validation_output)) && <Notice kind="crit" className="!mb-0" title={sd.apply_error ? 'Anwenden fehlgeschlagen.' : 'Von der Prüfung abgelehnt.'}><pre className="mono whitespace-pre-wrap m-0">{sd.apply_error ?? sd.validation_output}</pre></Notice>}
@@ -246,6 +252,20 @@ function FileTab() {
               )}
             </div>
             <Panel className="span-4" flush title="Verlauf" aside={<span className="subtle">{plural(list.length, 'Version', 'Versionen')}</span>}>
+              {list.length > 1 && (
+                <div className="compare-with">
+                  <label htmlFor="caddy-compare">Vergleichen mit</label>
+                  <select id="caddy-compare" className="select" value={String(cmp)} onChange={(e) => setCmp(e.target.value === 'active' ? 'active' : Number(e.target.value))}>
+                    <option value="active">aktive Version{activeSnap ? ` (${activeSnap.id})` : ''}</option>
+                    {list.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        Version {v.id}, {dateTime(v.created_at)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="hint">Wähle unten eine Version. Der Vergleich zeigt, was sich von der hier gewählten zu ihr geändert hat.</span>
+                </div>
+              )}
               <div className="versions" role="listbox" aria-label="Versionen der Caddyfile">
                 <button type="button" className="version" role="option" aria-selected={sel === 'draft'} onClick={() => setSel('draft')}>
                   <span className="st st-info"><Pencil className="i" /></span>

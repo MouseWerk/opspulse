@@ -26,14 +26,30 @@ export function ContainerPage() {
   const q = useQuery({ queryKey: ['container', id], queryFn: () => api.get<ContainerDetail>('/containers/' + encodeURIComponent(id)), refetchInterval: 10_000 });
   const routes = useQuery({ queryKey: ['caddy-routes'], queryFn: () => api.get<ProxyRoute[]>('/caddy/routes'), staleTime: 60_000, retry: false });
 
-  const source = useMemo<StreamSource<LogLine>>(
-    () => ({
-      url: api.url(`/containers/${encodeURIComponent(id)}/logs/stream`, { tail: 300 }),
+  const source = useMemo<StreamSource<LogLine>>(() => {
+    const toLine = (l: LogLine) => ({ key: (l.timestamp ?? '') + '|' + l.line, ts: l.timestamp, level: guessLevel(l.line), text: l.line, meta: l.stream });
+    const path = `/containers/${encodeURIComponent(id)}/logs`;
+    // Die Engine kennt nur „die letzten N Zeilen“. Älteres heißt deshalb: einen größeren Rückblick holen.
+    const TAILS = [1000, 2000, 5000, 10_000];
+    return {
+      url: api.url(path + '/stream', { tail: 300 }),
       event: 'line',
-      toLine: (l) => ({ ts: l.timestamp, level: guessLevel(l.line), text: l.line, meta: l.stream }),
-    }),
-    [id],
-  );
+      toLine,
+      older: async (_oldest, round) => {
+        const tail = TAILS[Math.min(round, TAILS.length - 1)]!;
+        const res = await api.get<{ lines: LogLine[] }>(path, { tail });
+        return { lines: res.lines.map(toLine), more: res.lines.length >= tail && tail < 10_000 };
+      },
+      // Lücke: ein großer Rückblick. Geschlossen ist sie, wenn er bis zur letzten bekannten Zeile zurückreicht.
+      fill: async (last) => {
+        const tail = 2000;
+        const res = await api.get<{ lines: LogLine[] }>(path, { tail });
+        const lines = res.lines.map(toLine);
+        const at = lines.findIndex((l) => l.key === last.key);
+        return { lines: at >= 0 ? lines.slice(at + 1) : lines, complete: at >= 0 || lines.length < tail };
+      },
+    };
+  }, [id]);
 
   // Direkt nach dem Start des Servers läuft die erste Abfrage noch: dann ist „nicht gefunden“ kein Fehler.
   if (!q.data && list.data && list.data.refreshed_at == null) {

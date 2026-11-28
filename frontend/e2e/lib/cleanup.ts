@@ -25,5 +25,6 @@ export async function sweep(ctx: APIRequestContext, headers: Record<string, stri
   for (const r of await list('/drift')) if (mine(r.label)) await del('/drift/' + r.id);
   for (const r of await list('/files')) if (mine(r.original_name)) await del('/files/' + r.id);
   for (const r of await list('/caddy/routes')) if (mine(r.domain)) await del('/caddy/routes/' + r.id);
+  for (const r of await list('/users')) if (mine(r.username)) await del('/users/' + r.id);
   for (const r of await list('/systemd/managed')) if (mine(r.display_name)) await del('/systemd/managed/' + r.id);
 }

@@ -1253,18 +1253,15 @@ Die Ausnahme für Formulare mit gemeinsamem „Speichern“ gehört laut `princi
   in `lib/status.ts`, `lib/api.ts` und `lib/format.ts`. Ein i18n-Katalog fehlt, siehe Abschnitt 19.
 - **Pulsband** gibt es bei Containern (Verlauf im Detail), Heartbeats, TLS-Endpunkten und
   Drift-Revisionen. Das Lagebild der Übersicht kommt ohne aus.
-- **Live-Strom:** Folgen, Anhalten, Filter, Stufe, Lücke bei `lagged`, Trennzeile bei
-  Verbindungsverlust sind da. Nach dem Wiederverbinden lädt der Strom den Rückblick neu, Zeilen
-  können dann doppelt stehen. „Lücke aus dem Journal nachladen“ und „Ältere laden“ fehlen noch.
-  Bei Container-Logs wird die Stufe aus dem Text geschätzt, weil die Engine keine liefert.
+- **Live-Strom:** Folgen, Anhalten, Filter, Stufe und „Ältere laden“ sind da, Lücken werden
+  nachgeladen (siehe „Nachgezogen“ unten). Bei Container-Logs wird die Stufe aus dem Text geschätzt,
+  weil die Engine keine liefert.
 - **Diagramme:** CPU, Arbeitsspeicher mit Swap und Load aus `/host/metrics/history`. Je Container
   gibt es nur den aktuellen Wert, je Mount keinen Verlauf.
 - **Proxy:** Routen werden gespeichert und über „Anwenden…“ mit Vorschau aktiv, nicht über den
   Entwurf des Editors. Das entspricht der API (`/caddy/routes/preview` und `/apply`).
-- **Nicht gebaut:** Sortieren der angehefteten Units per Ziehen, Export des Audit-Logs, Vergleich
-  zweier beliebiger Caddy-Versionen (verglichen wird immer mit der aktiven), OIDC-Anmeldung
-  (die API hat sie nicht).
-
+- **Nicht gebaut:** Sortieren der angehefteten Units per Ziehen und die OIDC-Anmeldung (die API
+  hat sie nicht).
 - **Steuerung in drei Stufen:** Die Statuszeile zeigt „Steuerung: an“, „Steuerung: nur Container“
   (Server erlaubt Steuerbefehle, der Agent nicht oder er antwortet nicht) oder „Steuerung: nur
   lesend“. Container starten läuft ohne Rückfrage, Stoppen und Neustarten fragen nach.
@@ -1274,3 +1271,26 @@ Die Ausnahme für Formulare mit gemeinsamem „Speichern“ gehört laut `princi
 - **Layout-Prüfung:** `npm run test:e2e` (Playwright, `frontend/e2e/`) geht alle Routen in sechs
   Breiten und beiden Themes durch: Konsole und Netz, waagerechtes Rollen, Überlappung, Hover über
   alles Bedienbare, Fokusring, gekürzter Text, Dialoge, Seitenfächer, Palette und Meldungen.
+
+- **Nachgezogen (28.11.2026, zweite Runde):**
+  - *Live-Strom:* „Ältere laden“ steht oben im Strom und hält die Leseposition. Im Journal lädt es
+    die Einträge vor der ältesten gezeigten Zeile mit denselben Filtern, bei Containern einen
+    größeren Rückblick (1.000, 2.000, 5.000, 10.000 Zeilen), weil die Engine nur „die letzten N“
+    kennt. Nach einer Trennung und bei `lagged` holt der Strom die fehlenden Zeilen nach (Journal:
+    ab dem letzten Cursor; Container: großer Rückblick) und verwirft Doppelte über Cursor
+    beziehungsweise Zeit plus Text. Ein Lückenzeichen erscheint nur noch, wenn das Nachladen
+    scheitert oder nicht bis zur letzten bekannten Zeile zurückreicht.
+  - *Caddy-Verlauf:* Über „Vergleichen mit“ lässt sich jede Version gegen jede andere stellen,
+    nicht nur gegen die aktive. Das geht auch am Telefon.
+  - *Audit-Log:* Admins exportieren als CSV oder JSONL mit Zeitraum und Ergebnis als Filter. JSONL
+    ist das exakte Format für die Prüfung der Hash-Kette.
+  - *Pulsband auf der Übersicht:* Telemetrie (CPU und Arbeitsspeicher aus
+    `/host/metrics/history`), Heartbeats (Meldungen) und TLS-Radar (Prüfungen, ein Ergebnis gilt bis
+    zum nächsten). Je Modul höchstens zwölf Einzelabfragen, darüber entfällt das Band. **Container
+    bekommen auf der Übersicht kein Band:** Beobachtungen gibt es nur je Container
+    (`GET /containers/{id}`), bei 67 Containern wären das 67 Abfragen je Aufruf der Übersicht. Dafür
+    bräuchte es eine verdichtete Abfrage im Server. Drift-Revisionen halten nur Änderungen fest und
+    ergeben kein Zeitband, Units haben keinen Verlauf.
+  - *Monaco:* Hover, Falten, Mehrfachcursor, Zeilenoperationen, Kontextmenü und Wort-Hervorhebung
+    sind nicht mehr im Bundle. Meldungen der Prüfung stehen unter dem Editor und als Markierung an
+    der Zeile. Eingebaute Sprachen und Sprach-Worker waren nie enthalten.

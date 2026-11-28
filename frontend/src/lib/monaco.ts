@@ -1,4 +1,9 @@
-// Monaco lokal gebündelt: Kern-API, wenige Editor-Funktionen, zwei eigene Sprachen.
+// Monaco lokal gebündelt: Kern-API, zwei eigene Sprachen und nur die Funktionen, die ein
+// Konfigurationseditor braucht: Suchen und Ersetzen, Klammerpaare, Kommentar umschalten, Zwischenablage,
+// Hinweis bei Schreibschutz. Keine eingebauten Sprachen und keine Sprach-Worker (TS, CSS, HTML, JSON):
+// der einzige Worker ist der des Editors selbst. Bewusst weggelassen, weil sie viel Code mitziehen:
+// Hover (Meldungen der Prüfung stehen unter dem Editor), Falten, Mehrfachcursor, Zeilenoperationen,
+// Kontextmenü, Wort-Hervorhebung.
 // Ohne Lader-Paket: dessen Voreinstellung trägt eine CDN-Adresse im Code, die im Bundle nichts
 // zu suchen hat. Der Worker kommt aus dem eigenen Bundle (CSP: worker-src 'self' blob:).
 import * as monaco from 'monaco-editor/editor/editor.api.js';
@@ -6,16 +11,9 @@ import 'monaco-editor/features/codeEditor/register.js';
 import 'monaco-editor/features/codicon/register.js';
 import 'monaco-editor/features/readOnlyMessage/register.js';
 import 'monaco-editor/features/find/register.js';
-import 'monaco-editor/features/folding/register.js';
 import 'monaco-editor/features/bracketMatching/register.js';
 import 'monaco-editor/features/comment/register.js';
-import 'monaco-editor/features/linesOperations/register.js';
-import 'monaco-editor/features/multicursor/register.js';
 import 'monaco-editor/features/clipboard/register.js';
-import 'monaco-editor/features/contextmenu/register.js';
-import 'monaco-editor/features/hover/register.js';
-import 'monaco-editor/features/indentation/register.js';
-import 'monaco-editor/features/wordHighlighter/register.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import { token } from './theme';
 

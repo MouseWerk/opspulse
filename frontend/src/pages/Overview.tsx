@@ -1,16 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorBox, GoodEmpty, KV, Mono, Notice, PageHeader, Panel, Rel, SkeletonRows } from '@/components/parts';
-import { Meter, Sparkline, Status, StatusGlyph, Tag } from '@/components/status';
+import { Meter, PulseBand, PulseLegend, Sparkline, Status, StatusGlyph, Tag, type PulseItem } from '@/components/status';
 import { Button, LinkButton } from '@/components/ui';
 import { useAct } from '@/lib/act';
 import { api } from '@/lib/api';
 import { bytes, clock, date, daysUntil, dec1, dec2, duration, int, NBSP, plural } from '@/lib/format';
 import { usePermissions } from '@/lib/session';
 import * as st from '@/lib/status';
-import type { Alert, AuditEntry, HostMetrics, ManagedUnit, MetricsHistory, Overview, RelayEvent, Settings } from '@/lib/types';
+import type { Alert, AuditEntry, Heartbeat, HeartbeatPing, HostMetrics, ManagedUnit, MetricsHistory, Overview, RelayEvent, Settings, TlsDetail, TlsEndpoint } from '@/lib/types';
 
 const WORDS = ['Kein', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf', 'Zwölf'];
 
@@ -55,7 +55,53 @@ export function AlertRow({ a }: { a: Alert }) {
   );
 }
 
-function LageRow({ to, kind, label, mod, children }: { to: string; kind: st.Kind; label: string; mod: string; children: ReactNode }) {
+const WINDOWS = 26;
+const DAY = 86_400_000;
+/** Mehr Einzelabfragen leistet sich die Übersicht je Modul nicht; darüber entfällt das Band. */
+const MAX_SOURCES = 12;
+const WORSE: Record<st.Kind, number> = { crit: 5, warn: 4, paused: 2, ok: 1, info: 1, new: 0, unknown: 0 };
+
+interface Sample { t: number; kind: st.Kind }
+
+/**
+ * Pulsband der letzten 24 Stunden: je Zeitfenster der schlechteste Zustand darin.
+ * `carry`: Ein Zustand gilt weiter, bis ein neuer kommt (Prüfungen im Abstand von Stunden).
+ */
+function band(samples: Sample[], carry: boolean, what: string): { items: PulseItem[]; label: string } | null {
+  if (samples.length === 0) return null;
+  const now = Date.now();
+  const size = DAY / WINDOWS;
+  const start = now - DAY;
+  const slots: (st.Kind | null)[] = new Array<st.Kind | null>(WINDOWS).fill(null);
+  let before: st.Kind | null = null;
+  for (const s of [...samples].sort((a, b) => a.t - b.t)) {
+    if (s.t < start) {
+      before = s.kind;
+      continue;
+    }
+    const i = Math.min(WINDOWS - 1, Math.floor((s.t - start) / size));
+    const cur = slots[i];
+    if (cur == null || WORSE[s.kind] > WORSE[cur]) slots[i] = s.kind;
+  }
+  if (carry) {
+    let last = before;
+    for (let i = 0; i < WINDOWS; i++) {
+      if (slots[i] == null) slots[i] = last;
+      else last = slots[i] ?? last;
+    }
+  }
+  if (slots.every((k) => k == null)) return null;
+  const items = slots.map((k, i): PulseItem => {
+    const from = clock(new Date(start + i * size), false);
+    return { kind: k ?? 'unknown', title: `ab ${from}: ${k == null ? 'keine Daten' : KIND_LABEL[k]}` };
+  });
+  const bad = slots.filter((k) => k === 'crit').length;
+  const odd = slots.filter((k) => k === 'warn').length;
+  const label = `${what}, letzte 24 Stunden: ${bad === 0 && odd === 0 ? 'ohne Störung' : [bad ? `${bad} von ${WINDOWS} Abschnitten gestört` : '', odd ? `${odd} auffällig` : ''].filter(Boolean).join(', ')}`;
+  return { items, label };
+}
+
+function LageRow({ to, kind, label, mod, children, pulse }: { to: string; kind: st.Kind; label: string; mod: string; children: ReactNode; pulse?: { items: PulseItem[]; label: string } | null }) {
   return (
     <Link className="lage-row" to={to}>
       <span className="st">
@@ -63,7 +109,7 @@ function LageRow({ to, kind, label, mod, children }: { to: string; kind: st.Kind
       </span>
       <span className="mod">{mod}</span>
       <span className="say">{children}</span>
-      <span />
+      {pulse ? <PulseBand items={pulse.items} label={pulse.label} /> : <span />}
       <ChevronRight className="i" />
     </Link>
   );
@@ -86,6 +132,19 @@ export function OverviewPage() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings'), staleTime: 300_000, retry: false });
   const relay = useQuery({ queryKey: ['relay-events', 'failed'], queryFn: () => api.get<RelayEvent[]>('/relay/events', { status: 'failed', limit: 100 }), staleTime: 60_000 });
   const audit = useQuery({ queryKey: ['audit', 'last'], queryFn: () => api.get<AuditEntry[]>('/audit', { limit: 4 }), enabled: me?.role !== 'viewer', staleTime: 30_000, retry: false });
+
+  // Pulsbänder aus dem, was es ohnehin gibt. Je Modul höchstens MAX_SOURCES Einzelabfragen, sonst entfällt das Band.
+  const day = useQuery({ queryKey: ['metrics-history', 24], queryFn: () => api.get<MetricsHistory>('/host/metrics/history', { hours: 24 }), staleTime: 120_000, refetchInterval: 300_000 });
+  const hbList = useQuery({ queryKey: ['heartbeats'], queryFn: () => api.get<Heartbeat[]>('/heartbeats'), staleTime: 60_000 });
+  const tlsList = useQuery({ queryKey: ['tls'], queryFn: () => api.get<TlsEndpoint[]>('/tls'), staleTime: 60_000 });
+  const hbIds = (hbList.data ?? []).filter((h) => h.status !== 'new').map((h) => h.id);
+  const tlsIds = (tlsList.data ?? []).filter((e) => e.enabled).map((e) => e.id);
+  const pings = useQueries({
+    queries: (hbIds.length <= MAX_SOURCES ? hbIds : []).map((id) => ({ queryKey: ['heartbeat-pings', id], queryFn: () => api.get<HeartbeatPing[]>(`/heartbeats/${id}/pings`, { limit: 100 }), staleTime: 120_000 })),
+  });
+  const checks = useQueries({
+    queries: (tlsIds.length <= MAX_SOURCES ? tlsIds : []).map((id) => ({ queryKey: ['tls-detail', id], queryFn: () => api.get<TlsDetail>('/tls/' + id), staleTime: 300_000 })),
+  });
 
   if (ov.error && !ov.data) return <ErrorBox error={ov.error} retry={() => void ov.refetch()} what="Die Übersicht konnte nicht geladen werden." />;
   if (!ov.data) return <SkeletonRows rows={8} cols={3} />;
@@ -118,6 +177,26 @@ export function OverviewPage() {
   const muActive = mu.filter((u) => u.state?.active_state === 'active').length;
 
   const pending = relay.data?.length ?? 0;
+
+  const hostBand = band(
+    (day.data?.points ?? []).map((p) => {
+      const mem = p.mem_total ? (p.mem_used / p.mem_total) * 100 : 0;
+      return { t: new Date(p.t).getTime(), kind: p.cpu >= 95 || mem >= 95 ? 'crit' : p.cpu >= 85 || mem >= 90 ? 'warn' : 'ok' } as Sample;
+    }),
+    false,
+    'CPU und Arbeitsspeicher',
+  );
+  const hbBand = band(
+    pings.flatMap((q) => (q.data ?? []).filter((p) => p.kind === 'success' || p.kind === 'fail').map((p): Sample => ({ t: new Date(p.received_at).getTime(), kind: p.kind === 'fail' ? 'crit' : 'ok' }))),
+    false,
+    'Meldungen der Heartbeats',
+  );
+  const tlsBand = band(
+    checks.flatMap((q) => (q.data?.checks ?? []).map((c): Sample => ({ t: new Date(c.checked_at).getTime(), kind: !c.reachable || c.chain_valid === false || c.hostname_matches === false ? 'crit' : 'ok' }))),
+    true,
+    'Prüfungen der TLS-Endpunkte',
+  );
+  const peakCpu = Math.max(0, ...(day.data?.points ?? []).map((p) => p.cpu));
   const points = hist.data?.points ?? [];
 
   return (
@@ -157,7 +236,17 @@ export function OverviewPage() {
             {o.alerts.firing.length === 0 ? <GoodEmpty>Keine offenen Alerts.</GoodEmpty> : o.alerts.firing.map((a) => <AlertRow key={a.id} a={a} />)}
           </Panel>
 
-          <Panel flush title="Lagebild" className="lage">
+          <Panel
+            flush
+            title="Lagebild"
+            className="lage"
+            aside={<span className="desk-only"><PulseLegend items={[['ok', 'in Ordnung'], ['warn', 'auffällig'], ['crit', 'gestört'], ['unknown', 'keine Daten']]} /></span>}
+          >
+            {m && (
+              <LageRow to="/host" kind={hostBand?.items.at(-1)?.kind === 'crit' ? 'crit' : hostBand?.items.at(-1)?.kind === 'warn' ? 'warn' : 'ok'} label="Auslastung" mod="Telemetrie" pulse={hostBand}>
+                <b>CPU {int(m.cpu.usage_percent)}{NBSP}%</b>, Arbeitsspeicher {int((m.memory.used_bytes / Math.max(1, m.memory.total_bytes)) * 100)}{NBSP}%{day.data && day.data.points.length > 1 ? <>, Spitze in 24 Std. {int(peakCpu)}{NBSP}%</> : null}
+              </LageRow>
+            )}
             {c.enabled && (
               <LageRow to="/containers" kind={cKind} label={KIND_LABEL[cKind]!} mod="Container">
                 {!c.reachable ? (
@@ -194,10 +283,10 @@ export function OverviewPage() {
                 )}
               </LageRow>
             )}
-            <LageRow to="/heartbeats" kind={hbTotal === 0 ? 'unknown' : hbKind} label={KIND_LABEL[hbKind]!} mod="Heartbeats">
+            <LageRow to="/heartbeats" kind={hbTotal === 0 ? 'unknown' : hbKind} label={KIND_LABEL[hbKind]!} mod="Heartbeats" pulse={hbBand}>
               {hbTotal === 0 ? <span>Noch kein Heartbeat angelegt</span> : parts([[hb.up, 'pünktlich'], [hb.down, 'ausgeblieben'], [hb.failed, 'fehlgeschlagen'], [hb.late, 'verspätet'], [hb.paused, 'pausiert'], [hb.new, 'neu']])}
             </LageRow>
-            <LageRow to="/tls" kind={tlsTotal === 0 ? 'unknown' : tlsKind} label={KIND_LABEL[tlsKind]!} mod="TLS-Radar">
+            <LageRow to="/tls" kind={tlsTotal === 0 ? 'unknown' : tlsKind} label={KIND_LABEL[tlsKind]!} mod="TLS-Radar" pulse={tlsBand}>
               {tlsTotal === 0 ? (
                 <span>Noch kein Endpunkt angelegt</span>
               ) : (

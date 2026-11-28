@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Bot, Lock, Search, Server, ShieldCheck, User } from 'lucide-react';
+import { Bot, Download, Lock, Search, Server, ShieldCheck, User } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DiffView, diffTexts, parseUnified, stableJson } from '@/components/diff';
 import { Empty, KV, Load, Mono, Notice, PageHeader, Panel } from '@/components/parts';
 import { Status, StatusGlyph } from '@/components/status';
 import { DataTable, type Column } from '@/components/table';
-import { Button, Chip, Drawer } from '@/components/ui';
+import { Button, Chip, Drawer, Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { clock, dateTime, full, groupHash, int } from '@/lib/format';
 import { usePermissions } from '@/lib/session';
@@ -33,8 +33,10 @@ function target(e: AuditEntry): string {
 }
 
 export function AuditPage() {
-  const { gate } = usePermissions();
+  const { gate, isAdmin } = usePermissions();
   const [sp, setSp] = useSearchParams();
+  const [exporting, setExporting] = useState(false);
+  const [format, setFormat] = useState<'csv' | 'jsonl'>('csv');
   const outcome = sp.get('outcome') ?? '';
   const range = sp.get('range') ?? '7';
   const [search, setSearch] = useState('');
@@ -84,7 +86,11 @@ export function AuditPage() {
 
   return (
     <>
-      <PageHeader title="Audit-Log" sub="Jede Änderung und jeder abgelehnte Versuch. Einträge lassen sich nicht ändern oder löschen, jeder trägt den Hash seines Vorgängers." />
+      <PageHeader
+        title="Audit-Log"
+        sub="Jede Änderung und jeder abgelehnte Versuch. Einträge lassen sich nicht ändern oder löschen, jeder trägt den Hash seines Vorgängers."
+        actions={isAdmin ? <Button icon={Download} onClick={() => setExporting(true)}>Exportieren…</Button> : undefined}
+      />
       {verify.res ? (
         verify.res.intact ? (
           <Notice kind="ok" title="Hash-Kette lückenlos." action={<Button busy={verify.busy} gate={gate({ role: 'admin' })} onClick={() => void runVerify()}>Jetzt prüfen</Button>}>
@@ -124,6 +130,35 @@ export function AuditPage() {
           )}
         </Load>
       </Panel>
+      <Modal
+        open={exporting}
+        onClose={() => setExporting(false)}
+        title="Audit-Log exportieren"
+        footer={
+          <>
+            <Button onClick={() => setExporting(false)}>Abbrechen</Button>
+            {/* Ein gewöhnlicher Link: der Browser lädt die Datei mit der Sitzung, ohne dass sie durch den Speicher der Seite muss. */}
+            <a className="btn btn-primary" href={api.url('/audit/export', { format, outcome, since })} download onClick={() => setExporting(false)}>
+              <Download className="i" />
+              Herunterladen
+            </a>
+          </>
+        }
+      >
+        <p>Exportiert werden die Einträge, die zu Zeitraum und Ergebnis oben passen: {range === 'all' ? 'alles' : range === '1' ? 'die letzten 24 Stunden' : `die letzten ${range} Tage`}{outcome ? (outcome === 'failure' ? ', nur fehlgeschlagene' : ', nur abgelehnte') : ''}. Die Textsuche zählt dabei nicht.</p>
+        <fieldset className="form" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="label mb-1">Format</legend>
+          <label className="check" style={{ alignItems: 'flex-start' }}>
+            <input type="radio" name="audit-format" checked={format === 'csv'} onChange={() => setFormat('csv')} style={{ marginTop: '0.2rem' }} />
+            <span><strong>CSV</strong><br /><span className="subtle">Für Tabellenprogramme und Berichte.</span></span>
+          </label>
+          <label className="check" style={{ alignItems: 'flex-start' }}>
+            <input type="radio" name="audit-format" checked={format === 'jsonl'} onChange={() => setFormat('jsonl')} style={{ marginTop: '0.2rem' }} />
+            <span><strong>JSONL</strong><br /><span className="subtle">Eine JSON-Zeile je Eintrag. Das ist das exakte Format für die Prüfung der Hash-Kette: nur damit lässt sie sich außerhalb von OpsPulse nachrechnen.</span></span>
+          </label>
+        </fieldset>
+        <p className="subtle">Der Export selbst wird im Audit-Log festgehalten.</p>
+      </Modal>
       <Drawer open={sel != null} onClose={() => setSel(null)} title={sel ? 'Eintrag ' + int(sel.id) : ''} wide>
         {sel && (
           <>

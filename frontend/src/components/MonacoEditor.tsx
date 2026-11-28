@@ -50,6 +50,14 @@ export default function MonacoEditor({ value, onChange, language, readOnly, mark
       unicodeHighlight: { ambiguousCharacters: false },
       bracketPairColorization: { enabled: false },
       guides: { bracketPairs: false, indentation: true },
+      folding: false,
+      contextmenu: false,
+      hover: { enabled: 'off' },
+      occurrencesHighlight: 'off',
+      links: false,
+      quickSuggestions: false,
+      suggestOnTriggerCharacters: false,
+      lightbulb: { enabled: 'off' as monaco.editor.ShowLightbulbIconMode },
     });
     ed.current = editor;
     const sub = editor.onDidChangeModelContent(() => change.current?.(editor.getValue()));

@@ -13,7 +13,7 @@ import { api } from '@/lib/api';
 import { bytes, dateTime, int, sinceText } from '@/lib/format';
 import { usePermissions, type Gate } from '@/lib/session';
 import * as st from '@/lib/status';
-import type { JournalEntry, ManagedUnit, UnitStatus, UnitSummary } from '@/lib/types';
+import type { JournalEntry, JournalPage, ManagedUnit, UnitStatus, UnitSummary } from '@/lib/types';
 
 type UnitAction = 'start' | 'stop' | 'restart' | 'reload';
 const ACCESS_UNITS = /^(sshd?|opspulse(-agent)?|caddy|firewalld|ufw|nftables|systemd-networkd|NetworkManager)\.service$/;
@@ -48,10 +48,28 @@ function UnitActionDialog({ target, user, onClose }: { target: { unit: string; a
 }
 
 function journalSource(units: string[], user: string, contains: string): StreamSource<JournalEntry> {
+  const query = { units: units.join(','), user, contains };
+  const toLine = (e: JournalEntry) => ({
+    key: e.cursor,
+    ts: e.timestamp,
+    level: st.journalLevel(e.priority),
+    text: (units.length === 1 ? '' : (e.unit ?? e.identifier ?? '') + ': ') + e.message,
+    meta: [e.unit, e.identifier, e.pid ? 'PID ' + e.pid : null].filter(Boolean).join(', '),
+  });
   return {
-    url: api.url('/systemd/journal/stream', { units: units.join(','), user, contains, limit: 300 }),
+    url: api.url('/systemd/journal/stream', { ...query, limit: 300 }),
     event: 'entry',
-    toLine: (e) => ({ ts: e.timestamp, level: st.journalLevel(e.priority), text: (units.length === 1 ? '' : (e.unit ?? e.identifier ?? '') + ': ') + e.message, meta: [e.unit, e.identifier, e.pid ? 'PID ' + e.pid : null].filter(Boolean).join(', ') }),
+    toLine,
+    // Älteres: die letzten 500 Einträge bis zur ältesten gezeigten Zeile, mit denselben Filtern.
+    older: async (oldest) => {
+      const page = await api.get<JournalPage>('/systemd/journal', { ...query, until: oldest?.ts ?? undefined, limit: 500 });
+      return { lines: page.entries.map(toLine), more: page.truncated };
+    },
+    // Lücke: alles nach dem letzten Cursor. Reicht die Obergrenze nicht, fehlt der Anfang der Lücke.
+    fill: async (last) => {
+      const page = await api.get<JournalPage>('/systemd/journal', { ...query, after_cursor: last.key, limit: 5000 });
+      return { lines: page.entries.map(toLine), complete: !page.truncated };
+    },
   };
 }
 

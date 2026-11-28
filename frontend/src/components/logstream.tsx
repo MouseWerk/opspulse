@@ -1,24 +1,37 @@
-import { ArrowDownToLine, Download, Filter, Pause, Play, TriangleAlert, WrapText } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownToLine, ArrowUpToLine, Download, Filter, Pause, Play, TriangleAlert, WrapText } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { clockMs, day, int } from '@/lib/format';
 import { StatusGlyph } from './status';
 import { Button } from './ui';
 
 export type Level = 'info' | 'warn' | 'err' | 'debug';
-export interface StreamLine { kind: 'line'; id: number; ts: string | null; level: Level; text: string; meta?: string }
+/** Eine Zeile, wie die Quelle sie liefert. `key` erkennt Doppelte: Cursor im Journal, Zeit plus Text bei Containern. */
+export interface LineInput { key: string; ts: string | null; level: Level; text: string; meta?: string }
+export interface StreamLine extends LineInput { kind: 'line'; id: number }
 interface Gap { kind: 'gap'; id: number; text: string }
 interface Note { kind: 'note'; id: number; text: string }
 type Item = StreamLine | Gap | Note;
 
 const MAX = 5000;
+const GAP_TEXT = 'Hier fehlen Zeilen. Sie ließen sich nicht nachladen.';
 
 export interface StreamSource<T> {
   /** Adresse des SSE-Stroms */
   url: string;
   /** Name des Ereignisses mit einer Zeile */
   event: string;
-  toLine: (data: T) => Omit<StreamLine, 'kind' | 'id'>;
+  toLine: (data: T) => LineInput;
+  /**
+   * Ältere Zeilen nachladen. `oldest` ist die älteste Zeile im Fenster, `round` zählt die Aufrufe.
+   * `more` sagt, ob es danach noch ältere geben kann.
+   */
+  older?: (oldest: StreamLine | null, round: number) => Promise<{ lines: LineInput[]; more: boolean }>;
+  /**
+   * Zeilen nach `last` nachholen (nach einer Trennung oder wenn der Agent Zeilen verworfen hat).
+   * `complete` ist falsch, wenn sich die Lücke nicht ganz schließen ließ.
+   */
+  fill?: (last: StreamLine) => Promise<{ lines: LineInput[]; complete: boolean }>;
 }
 
 /**
@@ -35,20 +48,69 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
   const [level, setLevel] = useState<'all' | 'warn' | 'err'>(initialLevel);
   const [conn, setConn] = useState<'connecting' | 'live' | 'lost' | 'ended'>('connecting');
 
+  const [olderState, setOlderState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+
   const box = useRef<HTMLDivElement>(null);
   const buffer = useRef<Item[]>([]);
   const heldBuf = useRef<Item[]>([]);
   const pausedRef = useRef(false);
   const followRef = useRef(true);
   const seq = useRef(0);
-  const toLine = useRef(source.toLine);
-  toLine.current = source.toLine;
+  const keys = useRef(new Set<string>());
+  const lastLine = useRef<StreamLine | null>(null);
+  /** Solange eine Lücke nachgeladen wird, warten neue Zeilen hier, damit die Reihenfolge stimmt. */
+  const filling = useRef(false);
+  const waiting = useRef<LineInput[]>([]);
+  const olderRound = useRef(0);
+  const extra = useRef(0);
+  const keepScroll = useRef<number | null>(null);
+  const src = useRef(source);
+  src.current = source;
 
-  const push = useCallback((it: Omit<StreamLine, 'id'> | Omit<Gap, 'id'> | Omit<Note, 'id'>) => {
-    const item = { ...it, id: ++seq.current } as Item;
+  const enqueue = useCallback((item: Item) => {
     if (pausedRef.current) heldBuf.current.push(item);
     else buffer.current.push(item);
   }, []);
+
+  /** Nimmt eine Zeile an, wenn sie noch nicht im Fenster steht. */
+  const addLine = useCallback(
+    (l: LineInput) => {
+      if (keys.current.has(l.key)) return;
+      keys.current.add(l.key);
+      const item: StreamLine = { ...l, kind: 'line', id: ++seq.current };
+      lastLine.current = item;
+      enqueue(item);
+    },
+    [enqueue],
+  );
+  const addMarker = useCallback((kind: 'gap' | 'note', text: string) => enqueue({ kind, text, id: ++seq.current }), [enqueue]);
+
+  /** Holt nach, was seit der letzten Zeile fehlt. Ein Lückenzeichen gibt es nur, wenn das nicht ganz gelingt. */
+  const fillGap = useCallback(
+    async (fallback: string) => {
+      const last = lastLine.current;
+      const fill = src.current.fill;
+      if (!last || !fill) {
+        if (!fill) addMarker('gap', fallback);
+        return;
+      }
+      if (filling.current) return;
+      filling.current = true;
+      try {
+        const res = await fill(last);
+        if (!res.complete) addMarker('gap', GAP_TEXT);
+        res.lines.forEach(addLine);
+      } catch {
+        addMarker('gap', GAP_TEXT);
+      } finally {
+        filling.current = false;
+        const rest = waiting.current;
+        waiting.current = [];
+        rest.forEach(addLine);
+      }
+    },
+    [addLine, addMarker],
+  );
 
   // Zeilen sammeln und höchstens alle 100 ms in den DOM schreiben.
   useEffect(() => {
@@ -62,7 +124,8 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
       buffer.current = [];
       setItems((prev) => {
         const next = prev.concat(add);
-        return next.length > MAX ? next.slice(next.length - MAX) : next;
+        const cap = MAX + extra.current;
+        return next.length > cap ? next.slice(next.length - cap) : next;
       });
     }, 100);
     return () => window.clearInterval(t);
@@ -72,10 +135,16 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
     let es: EventSource | null = null;
     let closed = false;
     let retry: number | undefined;
-    let wasLost = false;
+    let lostAt: string | null = null;
     setItems([]);
     buffer.current = [];
     heldBuf.current = [];
+    waiting.current = [];
+    keys.current = new Set();
+    lastLine.current = null;
+    olderRound.current = 0;
+    extra.current = 0;
+    setOlderState('idle');
     setConn('connecting');
 
     const connect = () => {
@@ -83,16 +152,17 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
       es = new EventSource(source.url, { withCredentials: true });
       es.onopen = () => {
         setConn('live');
-        if (wasLost) push({ kind: 'note', text: 'Verbindung wieder da. Der Rückblick wurde neu geladen, Zeilen können doppelt stehen.' });
-        wasLost = false;
+        if (lostAt) {
+          const [now] = clockMs(new Date().toISOString());
+          addMarker('note', `Verbindung war von ${lostAt} bis ${now} getrennt.`);
+          lostAt = null;
+          // Der Strom schickt seinen Rückblick erneut; Doppelte fallen über den Schlüssel heraus.
+          void fillGap(GAP_TEXT);
+        }
       };
       es.onerror = () => {
         if (closed) return;
-        if (!wasLost) {
-          wasLost = true;
-          const [t] = clockMs(new Date().toISOString());
-          push({ kind: 'note', text: `Verbindung getrennt um ${t}. Wird neu aufgebaut.` });
-        }
+        if (!lostAt) lostAt = clockMs(new Date().toISOString())[0];
         setConn('lost');
         if (es && es.readyState === EventSource.CLOSED) {
           window.clearTimeout(retry);
@@ -101,24 +171,26 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
       };
       es.addEventListener(source.event, (e) => {
         try {
-          push({ kind: 'line', ...toLine.current(JSON.parse((e as MessageEvent<string>).data) as T) });
+          const line = src.current.toLine(JSON.parse((e as MessageEvent<string>).data) as T);
+          if (filling.current) waiting.current.push(line);
+          else addLine(line);
         } catch {
           /* unlesbare Zeile überspringen */
         }
       });
       es.addEventListener('lagged', (e) => {
         const n = Number((e as MessageEvent<string>).data) || 0;
-        push({ kind: 'gap', text: `${n > 0 ? int(n) + ' Zeilen fehlen' : 'Zeilen fehlen'} hier. Der Agent kam mit dem Schreiben nicht nach.` });
+        void fillGap(`${n > 0 ? int(n) + ' Zeilen fehlen' : 'Zeilen fehlen'} hier. Der Agent kam mit dem Schreiben nicht nach.`);
       });
       es.addEventListener('error', (e) => {
         const data = (e as MessageEvent<string>).data;
-        if (typeof data === 'string' && data) push({ kind: 'note', text: 'Fehler im Strom: ' + data });
+        if (typeof data === 'string' && data) addMarker('note', 'Fehler im Strom: ' + data);
       });
       es.addEventListener('end', () => {
         closed = true;
         es?.close();
         setConn('ended');
-        push({ kind: 'note', text: 'Der Strom ist beendet.' });
+        addMarker('note', 'Der Strom ist beendet.');
       });
     };
     connect();
@@ -127,7 +199,45 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
       window.clearTimeout(retry);
       es?.close();
     };
-  }, [source.url, source.event, push]);
+  }, [source.url, source.event, addLine, addMarker, fillGap]);
+
+  /** „Ältere laden“: setzt Zeilen oben an und hält die Leseposition. */
+  const loadOlder = async () => {
+    const older = src.current.older;
+    if (!older || olderState === 'busy') return;
+    setOlderState('busy');
+    try {
+      const oldest = items.find((it): it is StreamLine => it.kind === 'line') ?? null;
+      const res = await older(oldest, olderRound.current++);
+      const fresh: StreamLine[] = [];
+      for (const l of res.lines) {
+        if (keys.current.has(l.key)) continue;
+        // Nur, was wirklich älter ist: Neueres kommt über den Strom und gehört ans Ende.
+        if (oldest?.ts && l.ts && l.ts > oldest.ts) continue;
+        keys.current.add(l.key);
+        fresh.push({ ...l, kind: 'line', id: ++seq.current });
+      }
+      if (fresh.length) {
+        extra.current += fresh.length;
+        const el = box.current;
+        keepScroll.current = el ? el.scrollHeight - el.scrollTop : null;
+        followRef.current = false;
+        setFollow(false);
+        setItems((prev) => [...fresh, ...prev]);
+      }
+      setOlderState(res.more ? 'idle' : 'done');
+    } catch {
+      setOlderState('error');
+    }
+  };
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el && keepScroll.current != null) {
+      el.scrollTop = el.scrollHeight - keepScroll.current;
+      keepScroll.current = null;
+    }
+  }, [items]);
 
   const needle = filter.trim().toLowerCase();
   const shown = useMemo(
@@ -235,6 +345,17 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
             }
           }}
         >
+          {source.older && lineCount > 0 && (
+            <div className="log-older">
+              {olderState === 'done' ? (
+                <span className="subtle">Keine älteren Zeilen mehr.</span>
+              ) : (
+                <Button variant="ghost" icon={ArrowUpToLine} busy={olderState === 'busy'} onClick={() => void loadOlder()}>
+                  {olderState === 'busy' ? 'Lädt…' : olderState === 'error' ? 'Ältere laden (erneut versuchen)' : 'Ältere laden'}
+                </Button>
+              )}
+            </div>
+          )}
           {shown.length === 0 && <p className="log-day">{conn === 'connecting' ? 'Verbindet…' : needle || level !== 'all' ? 'Keine Zeile passt zum Filter.' : 'Noch keine Zeilen.'}</p>}
           {shown.map((it) => {
             if (it.kind === 'gap') {
@@ -273,7 +394,7 @@ export function LogStream<T>({ source, label, footer, toolbar, initialLevel = 'a
       </div>
       <div className="stream-foot">
         <span>{int(lineCount)} Zeilen im Fenster</span>
-        <span>Fenster hält höchstens {int(MAX)} Zeilen</span>
+        <span>Fenster hält höchstens {int(MAX)} neue Zeilen</span>
         {footer && <span className="c-hide-sm">{footer}</span>}
       </div>
     </div>
