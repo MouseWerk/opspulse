@@ -24,8 +24,10 @@ File-Drop, Webhook-Relay, Audit-Log.
 ## Owner decisions (standing)
 
 - 2026-11-28: Öffentliches Repo unter github.com/MouseWerk/opspulse.
-- 2026-11-28: Der Owner möchte eine Instanz auf einer eigenen Domain auf diesem Server, um den Stand
-  von außen anzusehen. Domain und Zertifikatsart sind noch offen.
+- 2026-11-28: Die Demo-Instanz ist nur über das private Tailnet erreichbar (Tailscale-IP und Port),
+  ohne Domain und ohne eigenes Zertifikat. Den Port nur an die Tailscale-IP binden, nie an 0.0.0.0, weil
+  Container-Ports an der Host-Firewall vorbeigehen. Steuerbefehle des Agents bleiben aus, bis der
+  Owner sie freigibt. Konkrete Adressen gehören nicht in dieses öffentliche Repo.
 - Lizenz: noch nicht festgelegt.
 
 ## Stand
