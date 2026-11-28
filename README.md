@@ -235,6 +235,15 @@ npm run check:offline  # fails if the build references an external host
 
 The server embeds `frontend/dist` at compile time; build the frontend first.
 
+### Distribution and SELinux tests
+
+`tools/distro-test/run.sh <static agent>` runs the agent in throwaway containers against Rocky
+Linux 9 (dnf4), Fedora 42 (dnf5), Ubuntu 24.04 (apt) and a live firewalld.
+`tools/selinux-vm/run.sh <static agent>` boots the official Rocky Linux 9 cloud image with SELinux
+enforcing in QEMU (inside a container, needs `/dev/kvm`) and compares the agent's SELinux status,
+file contexts and systemd access with `sestatus`, `ausearch` and `ls -Z`. Neither installs anything
+on the host.
+
 ### Layout tests
 
 `npm run test:e2e` drives Chromium through every screen at six widths (360 to 1920 px) in both

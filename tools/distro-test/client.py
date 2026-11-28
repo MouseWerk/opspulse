@@ -5,7 +5,7 @@ import socket
 import struct
 import sys
 
-PARAMS = {"update_check": {"refresh_metadata": True}}
+PARAMS = {"update_check": {"refresh_metadata": True}, "list_units": {"scope": {"kind": "system"}, "kinds": ["service"]}}
 
 
 def call(i, method):
