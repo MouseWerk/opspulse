@@ -339,6 +339,42 @@ pub async fn update_managed(
     Ok(Json(json!({ "ok": true })))
 }
 
+#[derive(Deserialize)]
+pub struct Reorder {
+    /// Alle angehefteten Units in der gewünschten Reihenfolge.
+    ids: Vec<i64>,
+}
+
+/// Speichert die Reihenfolge aller angehefteten Units in einer Transaktion.
+pub async fn reorder_managed(
+    State(app): State<AppState>,
+    user: CurrentUser,
+    ApiJson(req): ApiJson<Reorder>,
+) -> ApiResult<Json<Value>> {
+    user.require(Role::Operator)?;
+    let mut existing: Vec<i64> = sqlx::query_scalar("SELECT id FROM managed_units")
+        .fetch_all(&app.db)
+        .await?;
+    let mut wanted = req.ids.clone();
+    existing.sort_unstable();
+    wanted.sort_unstable();
+    if existing != wanted {
+        return Err(ApiError::Conflict(
+            "Die Liste der angehefteten Units hat sich geändert. Lade die Seite neu.".into(),
+        ));
+    }
+    let mut tx = app.db.begin().await?;
+    for (pos, id) in req.ids.iter().enumerate() {
+        sqlx::query("UPDATE managed_units SET sort_order = ? WHERE id = ?")
+            .bind(pos as i64 + 1)
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(Json(json!({ "ok": true })))
+}
+
 pub async fn remove_managed(
     State(app): State<AppState>,
     user: CurrentUser,

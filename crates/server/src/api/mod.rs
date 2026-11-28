@@ -79,6 +79,7 @@ pub fn router(app: &AppState) -> Router<AppState> {
             "/systemd/managed",
             get(systemd::list_managed).post(systemd::add_managed),
         )
+        .route("/systemd/managed/order", put(systemd::reorder_managed))
         .route(
             "/systemd/managed/{id}",
             put(systemd::update_managed).delete(systemd::remove_managed),

@@ -98,7 +98,7 @@ EventSource schickt das Cookie mit; Keep-Alive-Kommentare alle 15 bis 20 s.
 - `POST /systemd/units/{name}/{start|stop|restart|reload}?user=` (operator) → `UnitActionResult`
 - `POST /systemd/daemon-reload?user=` (admin)
 - `GET /systemd/managed` → `{items: [{id, scope_kind, scope_user, unit_name, display_name, sort_order, alert_on_failed, created_at, state: UnitSummary|null}], agent_error}`
-- `POST /systemd/managed` (operator) `{unit_name, user?, display_name?, alert_on_failed?}`; `PUT /systemd/managed/{id}` `{display_name?, sort_order?, alert_on_failed?}`; `DELETE /systemd/managed/{id}`
+- `POST /systemd/managed` (operator) `{unit_name, user?, display_name?, alert_on_failed?}`; `PUT /systemd/managed/{id}` `{display_name?, sort_order?, alert_on_failed?}`; `PUT /systemd/managed/order` `{ids: [...]}` speichert die Reihenfolge aller angehefteten Units in einer Transaktion (409, wenn die Liste nicht genau den angehefteten entspricht); `DELETE /systemd/managed/{id}`
 - `GET /systemd/journal?units=&user=&since=&until=&after_cursor=&priority=&contains=&limit=500` → `JournalPage`
 
 `user` leer bedeutet System-Scope, sonst rootless-User-Scope.
