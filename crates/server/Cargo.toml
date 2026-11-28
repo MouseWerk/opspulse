@@ -1,0 +1,53 @@
+[package]
+name = "opspulse-server"
+description = "Web-UI, REST-/SSE-API, SQLite, Scheduler und Worker von OpsPulse"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "opspulse-server"
+path = "src/main.rs"
+
+[dependencies]
+opspulse-shared.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal", "fs", "io-util", "sync", "time"] }
+tokio-stream.workspace = true
+tokio-util.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+rand.workspace = true
+argon2.workspace = true
+chacha20poly1305.workspace = true
+axum.workspace = true
+axum-extra.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+rust-embed.workspace = true
+mime_guess.workspace = true
+sqlx.workspace = true
+bollard.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
+rustls-native-certs.workspace = true
+x509-parser.workspace = true
+lettre.workspace = true
+similar.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }
+tempfile.workspace = true

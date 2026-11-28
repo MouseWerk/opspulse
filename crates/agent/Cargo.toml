@@ -1,0 +1,39 @@
+[package]
+name = "opspulse-agent"
+description = "Privilegierter Host-Agent: typisierte RPCs über /run/opspulse/agent.sock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "opspulse-agent"
+path = "src/main.rs"
+
+[dependencies]
+opspulse-shared.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal", "process", "fs", "io-util", "sync", "time"] }
+tokio-stream.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+sha2.workspace = true
+hex.workspace = true
+zbus.workspace = true
+sysinfo.workspace = true
+nix.workspace = true
+globset.workspace = true
+tempfile.workspace = true
+reqwest.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "test-util"] }
+tempfile.workspace = true

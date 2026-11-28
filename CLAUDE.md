@@ -1,0 +1,34 @@
+# OpsPulse
+
+Selbstgehostete Control-Plane für Linux-Server (RHEL-Familie und Debian/Ubuntu):
+Podman und Quadlets, Caddy, Systemd, Telemetrie, Heartbeats, TLS-Radar, Config-Drift,
+File-Drop, Webhook-Relay, Audit-Log.
+
+## Aufbau
+
+- `crates/shared`: IPC-Protokoll zwischen Server und Agent (`protocol.rs`), validierte
+  Bezeichner (`names.rs`), Framing (`codec.rs`), Antwort-Modelle (`model/`).
+- `crates/agent`: privilegierter Host-Daemon, nur Unix-Socket `/run/opspulse/agent.sock`.
+- `crates/server`: Web-UI, API, SQLite. Migrationen in `crates/server/migrations/`.
+- `frontend/` (folgt): React 19, Vite, Tailwind v4, wird in den Server eingebettet.
+
+## Regeln
+
+- Über den Agent-Socket nur typisierte Anfragen. Nie eine Variante einführen, die einen freien
+  Befehl, eine Shell-Zeile oder einen beliebigen Schreibpfad trägt.
+- Neue Bezeichner an der IPC-Grenze als Newtype in `names.rs` mit Validierung beim Deserialisieren.
+- Migrationen nie nachträglich ändern, nur neue anfügen. `audit_log` bleibt append-only.
+- Prüfen: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets`, `cargo test --workspace`.
+  Auf dem Entwicklungsserver gibt es kein lokales Rust; dort im Container `rust:1-bookworm` bauen.
+
+## Owner decisions (standing)
+
+- 2026-11-28: Öffentliches Repo unter github.com/MouseWerk/opspulse.
+- 2026-11-28: Der Owner möchte eine Instanz auf einer eigenen Domain auf diesem Server, um den Stand
+  von außen anzusehen. Domain und Zertifikatsart sind noch offen.
+- Lizenz: noch nicht festgelegt.
+
+## Stand
+
+- Schritt 1 (Workspace, IPC-Protokoll, Schema): fertig.
+- Schritt 2 (Agent und Server), 3 (Frontend), 4 (Containerfile, Quadlet, Unit, README): offen.
