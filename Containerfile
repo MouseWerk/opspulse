@@ -49,4 +49,5 @@ ENTRYPOINT ["/usr/local/bin/opspulse-server"]
 
 LABEL org.opencontainers.image.title="OpsPulse" \
       org.opencontainers.image.description="Self-hosted Linux, Podman and Caddy control plane" \
-      org.opencontainers.image.source="https://github.com/MouseWerk/opspulse"
+      org.opencontainers.image.source="https://github.com/MouseWerk/opspulse" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"

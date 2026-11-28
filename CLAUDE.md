@@ -30,7 +30,7 @@ File-Drop, Webhook-Relay, Audit-Log.
   Owner sie freigibt. Konkrete Adressen gehören nicht in dieses öffentliche Repo.
 - 2026-11-28: Design- und Wording-Fragen der Oberfläche (Schrift, Begriffe, Speichern-Verhalten, Rollback-Bestätigung,
   mobile Editoren) entscheidet das Designkonzept selbst; die Entscheidungen stehen in `design/CONCEPT.md`.
-- Lizenz: noch nicht festgelegt.
+- 2026-11-28: Lizenz AGPL-3.0-or-later.
 
 ## Stand
 

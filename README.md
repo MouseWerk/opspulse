@@ -250,3 +250,8 @@ OPSPULSE_E2E_URL=http://127.0.0.1:7481 OPSPULSE_E2E_USER=admin OPSPULSE_E2E_PASS
 ```
 
 Run it against a server with `OPSPULSE_READ_ONLY=true`.
+
+## License
+
+OpsPulse is free software under the [GNU Affero General Public License v3.0 or later](LICENSE).
+If you run a modified version as a network service, you must offer its source code to its users.

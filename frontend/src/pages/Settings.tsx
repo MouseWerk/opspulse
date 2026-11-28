@@ -1,3 +1,4 @@
+import { SOURCE_URL } from './Login';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { KV, Load, Mono, Notice, PageHeader, Panel } from '@/components/parts';
@@ -114,7 +115,7 @@ export function SettingsPage() {
           <Panel title="Server und Agent">
             <KV
               items={[
-                ['OpsPulse', sys ? <Mono>{sys.version}</Mono> : '–'],
+                ['OpsPulse', sys ? <><Mono>{sys.version}</Mono>, AGPL-3.0, <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">Quellcode</a></> : '–'],
                 ['Gestartet', sys ? dateTime(sys.started_at) : '–'],
                 ['Agent', host ? <><Mono>{host.agent_version}</Mono>, Protokoll {host.protocol_version}</> : <Status st={{ kind: 'crit', label: 'nicht erreichbar' }} />],
                 ['Host', host ? <Mono>{host.hostname}</Mono> : '–'],

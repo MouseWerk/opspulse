@@ -20,6 +20,7 @@ const ALLOWED = [
   [/^http:\/\/localhost\/?$/, 'Platzhalter-Basis beim Zerlegen relativer Adressen (new URL(pfad, basis)), wird nie abgerufen'],
   [/^https?:\/\/[a-z0-9.-]+\.example\.internal(\/|$)/, 'Platzhalter in Eingabefeldern der Oberfläche'],
   [/^https:\/\/…$/, 'Platzhalter in Eingabefeldern der Oberfläche'],
+  [/^https:\/\/github\.com\/MouseWerk\/opspulse$/, 'Link zum Quellcode (AGPL): nur ein Verweis, den Nutzer anklicken, nichts wird geladen'],
 ];
 
 const TEXT = new Set(['.js', '.mjs', '.css', '.html', '.json', '.svg', '.map', '.txt', '.webmanifest']);

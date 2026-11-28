@@ -77,12 +77,18 @@ export function LoginPage() {
             </Button>
           </form>
           <p className="subtle">Passwort vergessen? Ein Admin setzt es dir in der Benutzerverwaltung zurück.</p>
+          <p className="subtle">
+            Freie Software unter der AGPL-3.0. <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">Quellcode</a>
+          </p>
         </div>
       </div>
       <Banner />
     </main>
   );
 }
+
+/** Quellcode, den die AGPL Nutzern über das Netz anzubieten verlangt. */
+export const SOURCE_URL = 'https://github.com/MouseWerk/opspulse';
 
 /** Passwort ändern. `forced`: der Server verlangt es vor allem anderen. */
 export function PasswordChangePage({ forced, onDone }: { forced?: boolean; onDone?: () => void }) {
