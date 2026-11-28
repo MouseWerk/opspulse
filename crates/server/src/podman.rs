@@ -170,31 +170,99 @@ impl Podman {
     /// Fragt Liste, Details und Ressourcen neu ab und ersetzt den Schnappschuss.
     /// `restart_history` liefert je Container-Name die Neustarts im Fenster.
     pub async fn refresh(&self, restart_history: &HashMap<String, i64>) -> Snapshot {
-        let result = self.collect(restart_history).await;
-        let mut snap = self.snapshot.write().await;
-        match result {
-            Ok((containers, engine, version)) => {
-                *snap = Snapshot {
-                    refreshed_at: Some(crate::db::now()),
-                    reachable: true,
-                    error: None,
-                    engine,
-                    version,
-                    containers,
-                };
-            }
-            Err(e) => {
-                snap.reachable = false;
-                snap.error = Some(e.to_string());
-                snap.refreshed_at = Some(crate::db::now());
+        // Zwei Schritte: erst Liste und Zustände (schnell, auch direkt nach dem
+        // Start), dann die Ressourcenwerte. Eine Stats-Abfrage dauert je Container
+        // bis zu zwei Sekunden; bis sie da sind, gelten die Werte der letzten Runde.
+        let previous: HashMap<String, (Option<f64>, Option<u64>, Option<u64>)> = self
+            .snapshot
+            .read()
+            .await
+            .containers
+            .iter()
+            .map(|c| {
+                (
+                    c.id.clone(),
+                    (c.cpu_percent, c.memory_bytes, c.memory_limit_bytes),
+                )
+            })
+            .collect();
+        let result = self.collect(restart_history, &previous).await;
+        {
+            let mut snap = self.snapshot.write().await;
+            match result {
+                Ok((containers, engine, version)) => {
+                    *snap = Snapshot {
+                        refreshed_at: Some(crate::db::now()),
+                        reachable: true,
+                        error: None,
+                        engine,
+                        version,
+                        containers,
+                    };
+                }
+                Err(e) => {
+                    snap.reachable = false;
+                    snap.error = Some(e.to_string());
+                    snap.refreshed_at = Some(crate::db::now());
+                    return snap.clone();
+                }
             }
         }
-        snap.clone()
+        self.refresh_stats().await;
+        self.snapshot.read().await.clone()
+    }
+
+    /// Holt CPU- und Speicherwerte aller laufenden Container und trägt sie ein.
+    async fn refresh_stats(&self) {
+        let running: Vec<String> = self
+            .snapshot
+            .read()
+            .await
+            .containers
+            .iter()
+            .filter(|c| c.state == "running")
+            .map(|c| c.id.clone())
+            .collect();
+        let results: Vec<(String, (Option<f64>, Option<u64>, Option<u64>))> =
+            futures::stream::iter(running)
+                .map(|id| async move {
+                    let stats = tokio::time::timeout(Duration::from_secs(5), async {
+                        self.docker
+                            .stats(
+                                &id,
+                                Some(StatsOptions {
+                                    stream: false,
+                                    one_shot: false,
+                                }),
+                            )
+                            .next()
+                            .await
+                            .and_then(Result::ok)
+                    })
+                    .await
+                    .ok()
+                    .flatten();
+                    (id, stats.map(resource_usage).unwrap_or_default())
+                })
+                .buffer_unordered(16)
+                .collect()
+                .await;
+        let mut snap = self.snapshot.write().await;
+        for (id, (cpu, mem, limit)) in results {
+            if let Some(c) = snap.containers.iter_mut().find(|c| c.id == id) {
+                if cpu.is_some() || mem.is_some() {
+                    c.cpu_percent = cpu;
+                    c.memory_bytes = mem;
+                    c.memory_limit_bytes = limit;
+                }
+            }
+        }
     }
 
     async fn collect(
         &self,
         restart_history: &HashMap<String, i64>,
+        previous: &HashMap<String, (Option<f64>, Option<u64>, Option<u64>)>,
     ) -> Result<(Vec<ContainerInfo>, Option<String>, Option<String>), bollard::errors::Error> {
         let version = self.docker.version().await?;
         let engine = version
@@ -218,31 +286,15 @@ impl Podman {
                 .inspect_container(&id, None::<InspectContainerOptions>)
                 .await
                 .ok();
-            let running = summary
-                .state
-                .as_ref()
-                .is_some_and(|s| s.to_string() == "running");
-            let stats = if running {
-                tokio::time::timeout(Duration::from_secs(5), async {
-                    self.docker
-                        .stats(
-                            &id,
-                            Some(StatsOptions {
-                                stream: false,
-                                one_shot: false,
-                            }),
-                        )
-                        .next()
-                        .await
-                        .and_then(Result::ok)
-                })
-                .await
-                .ok()
-                .flatten()
-            } else {
-                None
-            };
-            build_info(summary, inspect, stats)
+            let mut info = build_info(summary, inspect, None);
+            if let Some((cpu, mem, limit)) = previous.get(&info.id) {
+                if info.state == "running" {
+                    info.cpu_percent = *cpu;
+                    info.memory_bytes = *mem;
+                    info.memory_limit_bytes = *limit;
+                }
+            }
+            info
         });
         let mut containers: Vec<ContainerInfo> = futures::stream::iter(futures)
             .buffer_unordered(8)
