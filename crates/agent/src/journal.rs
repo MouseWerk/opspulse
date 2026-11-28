@@ -50,7 +50,12 @@ pub fn build_args(
     if let Some(c) = &q.after_cursor {
         a.push(format!("--after-cursor={c}"));
     }
-    a.push(format!("-n{line_limit}"));
+    // Vorwärts blättern (Abfrage ab einem Cursor): `-n` würde die *letzten* N
+    // Einträge nach dem Cursor liefern und dazwischen eine Lücke lassen. Ohne
+    // `-n` kommen sie ab dem Cursor in Reihenfolge; `query` behält die ersten.
+    if follow || q.after_cursor.is_none() {
+        a.push(format!("-n{line_limit}"));
+    }
     if follow {
         a.push("--follow".into());
     }
@@ -173,8 +178,13 @@ pub async fn query(cfg: &Config, policy: &Policy, q: &JournalQuery) -> Result<Jo
     let scan_capped = needle.is_some() && text.lines().count() >= MAX_SCAN_LINES as usize;
     let mut truncated = out.truncated || scan_capped;
     if entries.len() > max {
-        // Behalten werden die neuesten Einträge.
-        entries.drain(..entries.len() - max);
+        if q.after_cursor.is_some() {
+            // Ab einem Cursor: die ältesten, damit die nächste Seite lückenlos anschließt.
+            entries.truncate(max);
+        } else {
+            // Sonst die neuesten.
+            entries.drain(..entries.len() - max);
+        }
         truncated = true;
     }
     let last_cursor = entries.last().map(|e| e.cursor.clone());
@@ -320,11 +330,15 @@ mod tests {
                 "--priority=4",
                 "--since=2025-11-28 10:02:03 UTC",
                 "--after-cursor=s=abc;i=1",
-                "-n101",
                 "--unit=caddy.service",
             ]
         );
-        assert!(build_args(&q, None, 5, true).contains(&"--follow".to_string()));
+        // Stream ab Cursor: weiter mit -n und --follow.
+        let f = build_args(&q, None, 5, true);
+        assert!(f.contains(&"--follow".to_string()) && f.contains(&"-n5".to_string()));
+        // Ohne Cursor: die letzten N.
+        q.after_cursor = None;
+        assert!(build_args(&q, None, 101, false).contains(&"-n101".to_string()));
     }
 
     #[test]

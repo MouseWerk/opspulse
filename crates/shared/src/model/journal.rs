@@ -64,7 +64,8 @@ pub struct JournalQuery {
     pub max_priority: Option<SyslogPriority>,
     /// Groß-/Kleinschreibung ignorierende Teilzeichenkette im Text.
     pub contains: Option<String>,
-    /// Bei Abfragen: höchstens so viele Einträge (die neuesten).
+    /// Bei Abfragen: höchstens so viele Einträge, die neuesten; mit
+    /// `after_cursor` die ältesten nach dem Cursor (lückenloses Weiterblättern).
     /// Bei Streams: so viele Einträge Rückblick vor dem Live-Teil.
     pub max_entries: u32,
 }
