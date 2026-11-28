@@ -66,6 +66,24 @@ pub struct CaddyConfig {
     pub service_unit: String,
     /// Speicherverzeichnis von Caddy. Ohne Angabe wird es automatisch gesucht.
     pub storage_dir: Option<PathBuf>,
+    /// Name des Caddy-Containers. Gesetzt: `caddy`-Befehle laufen per `<runtime> exec`.
+    pub container: Option<String>,
+    /// `docker`, `podman` oder ein absoluter Pfad. Pflicht, wenn `container` gesetzt ist.
+    pub container_runtime: Option<String>,
+    /// Pfad der Caddyfile im Container.
+    pub container_caddyfile_path: PathBuf,
+    /// Wie der Agent die Caddyfile auf dem Host schreibt.
+    pub write_mode: WriteMode,
+}
+
+/// Schreibweise der Caddyfile auf dem Host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WriteMode {
+    /// Tempdatei und `rename` (atomar, neuer Inode).
+    Rename,
+    /// Bestehende Datei kürzen und überschreiben (Inode bleibt, nötig für Datei-Bind-Mounts).
+    InPlace,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -110,6 +128,10 @@ impl Default for CaddyConfig {
             reload_method: ReloadMethod::AdminApi,
             service_unit: "caddy.service".into(),
             storage_dir: None,
+            container: None,
+            container_runtime: None,
+            container_caddyfile_path: PathBuf::from("/etc/caddy/Caddyfile"),
+            write_mode: WriteMode::Rename,
         }
     }
 }
@@ -212,7 +234,36 @@ impl AdminAddr {
     }
 }
 
+/// Containername: `[a-zA-Z0-9][a-zA-Z0-9_.-]*`, höchstens 128 Zeichen.
+pub fn valid_container_name(s: &str) -> bool {
+    let mut chars = s.chars();
+    s.len() <= 128
+        && chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+}
+
+/// Programmname (`docker`) oder absoluter Pfad ohne `..`, NUL und Zeilenumbruch.
+pub fn valid_runtime(s: &str) -> bool {
+    if s.starts_with('/') {
+        s.len() > 1
+            && s.len() <= 4096
+            && !s.contains(['\0', '\n', '\r'])
+            && !s.split('/').any(|c| c == "..")
+            && !s.ends_with('/')
+    } else {
+        s.len() <= 64 && valid_container_name(s)
+    }
+}
+
 impl Config {
+    /// Läuft Caddy in einem Container?
+    pub fn caddy_container(&self) -> Option<(&str, &str)> {
+        match (&self.caddy.container, &self.caddy.container_runtime) {
+            (Some(c), Some(r)) => Some((r.as_str(), c.as_str())),
+            _ => None,
+        }
+    }
+
     pub fn load(path: &Path) -> std::result::Result<Self, ConfigError> {
         let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
             path: path.to_path_buf(),
@@ -255,6 +306,53 @@ impl Config {
         if let Some(d) = &self.caddy.storage_dir {
             if !d.is_absolute() {
                 return bad("caddy.storage_dir must be absolute".into());
+            }
+        }
+        if let Some(c) = &self.caddy.container {
+            if !valid_container_name(c) {
+                return bad(
+                    "caddy.container must match [a-zA-Z0-9][a-zA-Z0-9_.-]* (at most 128 characters)"
+                        .into(),
+                );
+            }
+            match &self.caddy.container_runtime {
+                None => return bad("caddy.container requires caddy.container_runtime".into()),
+                Some(r) if !valid_runtime(r) => {
+                    return bad(
+                        "caddy.container_runtime must be a program name (docker, podman) or an absolute path"
+                            .into(),
+                    );
+                }
+                Some(_) => {}
+            }
+            if self.caddy.reload_method == ReloadMethod::Systemd {
+                return bad(
+                    "caddy.reload_method = \"systemd\" is not allowed together with caddy.container"
+                        .into(),
+                );
+            }
+            let cp = self.caddy.container_caddyfile_path.to_string_lossy();
+            if !self.caddy.container_caddyfile_path.is_absolute()
+                || cp.contains(['\0', '\n', '\r'])
+                || self
+                    .caddy
+                    .container_caddyfile_path
+                    .components()
+                    .any(|c| matches!(c, std::path::Component::ParentDir))
+            {
+                return bad(
+                    "caddy.container_caddyfile_path must be an absolute path without `..`".into(),
+                );
+            }
+        } else if self.caddy.container_runtime.is_some() {
+            return bad("caddy.container_runtime is set but caddy.container is not".into());
+        }
+        if let Some(r) = &self.caddy.container_runtime {
+            if !valid_runtime(r) {
+                return bad(
+                    "caddy.container_runtime must be a program name (docker, podman) or an absolute path"
+                        .into(),
+                );
             }
         }
         if let Err(e) = UnitName::parse(self.caddy.service_unit.as_str()) {
@@ -409,6 +507,91 @@ max_streams = 2
         assert!(Config::from_toml("unit_allowlist = [\"[\"]").is_err());
         assert!(Config::from_toml("[caddy]\nadmin_api = \"http://example.com:2019\"").is_err());
         assert!(Config::from_toml("[limits]\nmax_connections = 0").is_err());
+    }
+
+    #[test]
+    fn container_settings() {
+        let c = Config::from_toml(
+            r#"
+[caddy]
+container = "proxy-caddy-1"
+container_runtime = "docker"
+container_caddyfile_path = "/etc/caddy/Caddyfile"
+write_mode = "in_place"
+"#,
+        )
+        .unwrap();
+        assert_eq!(c.caddy_container(), Some(("docker", "proxy-caddy-1")));
+        assert_eq!(c.caddy.write_mode, WriteMode::InPlace);
+        // Standard: kein Container, atomares Schreiben.
+        let d = Config::from_toml("").unwrap();
+        assert_eq!(d.caddy_container(), None);
+        assert_eq!(d.caddy.write_mode, WriteMode::Rename);
+        // Absoluter Pfad als Runtime.
+        assert!(
+            Config::from_toml(
+                "[caddy]\ncontainer = \"c\"\ncontainer_runtime = \"/usr/bin/podman\""
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn invalid_container_settings_are_rejected() {
+        let with = |extra: &str| format!("[caddy]\n{extra}");
+        // Runtime fehlt.
+        assert!(Config::from_toml(&with("container = \"c\"")).is_err());
+        // Runtime ohne Container.
+        assert!(Config::from_toml(&with("container_runtime = \"docker\"")).is_err());
+        // systemd-Reload im Container.
+        assert!(
+            Config::from_toml(&with(
+                "container = \"c\"\ncontainer_runtime = \"docker\"\nreload_method = \"systemd\""
+            ))
+            .is_err()
+        );
+        for bad in ["-rm", "a b", "a;b", "", "a/b", "ä", "_x"] {
+            assert!(
+                Config::from_toml(&with(&format!(
+                    "container = \"{bad}\"\ncontainer_runtime = \"docker\""
+                )))
+                .is_err(),
+                "container {bad:?}"
+            );
+        }
+        assert!(
+            Config::from_toml(&with(&format!(
+                "container = \"{}\"\ncontainer_runtime = \"docker\"",
+                "a".repeat(129)
+            )))
+            .is_err()
+        );
+        for bad in [
+            "rel/docker",
+            "-docker",
+            "/usr/../bin/docker",
+            "/",
+            "dock er",
+            "a/b",
+        ] {
+            assert!(
+                Config::from_toml(&with(&format!(
+                    "container = \"c\"\ncontainer_runtime = \"{bad}\""
+                )))
+                .is_err(),
+                "runtime {bad:?}"
+            );
+        }
+        for bad in ["etc/caddy/Caddyfile", "/etc/../x"] {
+            assert!(
+                Config::from_toml(&with(&format!(
+                    "container = \"c\"\ncontainer_runtime = \"docker\"\ncontainer_caddyfile_path = \"{bad}\""
+                )))
+                .is_err(),
+                "path {bad:?}"
+            );
+        }
+        assert!(Config::from_toml(&with("write_mode = \"copy\"")).is_err());
     }
 
     #[test]

@@ -42,6 +42,14 @@ RuntimeDirectoryMode=0750
 ProtectSystem=strict
 # Caddyfile (Verzeichnis, wegen atomarem Schreiben per rename) und System-Quadlets.
 ReadWritePaths=-/etc/caddy -/etc/containers/systemd
+# Caddy im Container mit write_mode = "in_place" (siehe agent.toml.example): Der Agent schreibt
+# die einzeln gemountete Caddyfile direkt. Genau diese Datei per Drop-in freigeben, nicht /opt:
+#   systemctl edit opspulse-agent    ->    [Service]
+#                                          ReadWritePaths=/opt/proxy/Caddyfile
+# Nur Status und Prüfen (allow_mutations = false) brauchen kein Schreibrecht.
+# Die docker-CLI braucht /var/run/docker.sock (AF_UNIX ist erlaubt, root hat Zugriff) und liest
+# nichts außer HOME=/root. Rootful Podman (`podman exec`) braucht Namespaces und weitere
+# Fähigkeiten: RestrictNamespaces und CapabilityBoundingSet müssten gelockert werden (ungetestet).
 # Paketmanager: `dnf check-update` und `apt list` dürfen ihren Cache anlegen, und
 # `refresh_metadata` ruft `apt-get update` bzw. `dnf makecache` auf.
 ReadWritePaths=-/var/cache/dnf -/var/lib/dnf -/var/cache/libdnf5 -/var/lib/libdnf5

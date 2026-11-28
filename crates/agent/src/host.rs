@@ -154,6 +154,45 @@ pub async fn host_info(cfg: &Config) -> Result<HostInfo> {
     .map_err(|e| Error::internal(format!("host info task failed: {e}")))
 }
 
+/// Mountpunkt -> nur lesbar, aus dem Format von `/proc/<pid>/mounts`.
+/// Bei mehrfach eingehängten Punkten gilt der letzte (oberste) Eintrag.
+fn host_read_only_mounts(text: &str) -> std::collections::HashMap<String, bool> {
+    let mut out = std::collections::HashMap::new();
+    for line in text.lines() {
+        let mut f = line.split_whitespace();
+        let (Some(_dev), Some(mnt), Some(_fs), Some(opts)) =
+            (f.next(), f.next(), f.next(), f.next())
+        else {
+            continue;
+        };
+        let ro = opts.split(',').any(|o| o == "ro");
+        out.insert(unescape_mount(mnt), ro);
+    }
+    out
+}
+
+/// `\040` usw. (Oktal-Escapes in /proc/mounts) auflösen.
+fn unescape_mount(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'\\'
+            && i + 4 <= b.len()
+            && (b'0'..=b'3').contains(&b[i + 1])
+            && b[i + 2..i + 4].iter().all(|c| (b'0'..=b'7').contains(c))
+        {
+            let v = (b[i + 1] - b'0') * 64 + (b[i + 2] - b'0') * 8 + (b[i + 3] - b'0');
+            out.push(v);
+            i += 4;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 /// Dateisystemtypen ohne Aussagekraft für die Plattenbelegung.
 fn is_pseudo_fs(fs: &str) -> bool {
     matches!(
@@ -186,6 +225,12 @@ pub async fn host_metrics() -> Result<HostMetrics> {
         let load = System::load_average();
 
         let mut disks: Vec<DiskUsage> = Vec::new();
+        // Schreibschutz aus Sicht des Hosts: Der Agent selbst läuft mit
+        // ProtectSystem=strict, in seinem eigenen Mount-Namespace ist fast alles
+        // nur lesbar. /proc/1/mounts zeigt den Namespace von PID 1.
+        let host_ro = std::fs::read_to_string("/proc/1/mounts")
+            .map(|t| host_read_only_mounts(&t))
+            .unwrap_or_default();
         let list = Disks::new_with_refreshed_list();
         for d in &list {
             let fs_type = d.file_system().to_string_lossy().into_owned();
@@ -194,12 +239,15 @@ pub async fn host_metrics() -> Result<HostMetrics> {
                 continue;
             }
             disks.push(DiskUsage {
-                mount_point: mount,
                 device: d.name().to_string_lossy().into_owned(),
                 fs_type,
                 total_bytes: d.total_space(),
                 available_bytes: d.available_space(),
-                read_only: d.is_read_only(),
+                read_only: host_ro
+                    .get(&mount)
+                    .copied()
+                    .unwrap_or_else(|| d.is_read_only()),
+                mount_point: mount,
             });
         }
         disks.sort_by(|a, b| a.mount_point.cmp(&b.mount_point));
@@ -328,6 +376,19 @@ LOGO=ubuntu-logo
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn host_mount_flags() {
+        let t = "/dev/md2 / ext4 rw,relatime 0 0\n/dev/md1 /boot ext3 ro,relatime 0 0\n\
+                 tmpfs /mnt/with\\040space tmpfs rw 0 0\n/dev/sdb1 /srv ext4 rw 0 0\n/dev/sdb1 /srv ext4 ro,bind 0 0\n";
+        let m = super::host_read_only_mounts(t);
+        assert_eq!(m.get("/"), Some(&false));
+        assert_eq!(m.get("/boot"), Some(&true));
+        assert_eq!(m.get("/mnt/with space"), Some(&false));
+        assert_eq!(m.get("/srv"), Some(&true));
+        assert_eq!(super::unescape_mount("a\\777b"), "a\\777b");
+        assert_eq!(super::unescape_mount("a\\134b"), "a\\b");
+    }
+
     use super::fixtures::*;
     use super::*;
 

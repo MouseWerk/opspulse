@@ -41,6 +41,7 @@ Built and tested for the **RHEL family** (RHEL, Rocky Linux, AlmaLinux, Fedora S
 | `design` | design concept, tokens, mockups |
 | `deploy` | quadlet, systemd unit, agent config example, install script |
 | `docs/api.md` | API reference |
+| `docs/kalzit.md` | dashboard export (Kalzit HTTP JSON source, Prometheus) |
 
 ## Installation
 
@@ -109,6 +110,24 @@ journalctl --user -M opspulse@ -u opspulse | grep 'initial admin'
 ```
 
 You must set a new password at the first login.
+
+### Hosts without internet access
+
+OpsPulse needs no internet connection at runtime: the web interface, fonts and editor are part of
+the binary, and nothing is loaded from a CDN (`npm run check:offline` in `frontend/` checks the
+build). Only the image build needs the network, so build on a connected machine and carry the image over:
+
+```bash
+# connected machine
+podman build -t localhost/opspulse:latest -f Containerfile .
+podman save -o opspulse.tar localhost/opspulse:latest
+# copy opspulse.tar and this repository to the offline host, then there:
+deploy/install.sh --image-archive opspulse.tar
+```
+
+The agent binary is taken out of the image, so the offline host needs neither Rust nor Node.
+Update and security checks then report what the local mirror (dnf/apt) offers; without a mirror
+the lists stay empty instead of failing.
 
 ### Reverse proxy
 

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncReadExt};
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, Command};
 
 /// Fester Suchpfad. Der PATH des Agents selbst spielt keine Rolle.
@@ -98,6 +98,7 @@ pub struct Cmd {
     cwd: Option<PathBuf>,
     env: Vec<(String, String)>,
     ids: Option<(u32, u32)>,
+    stdin: Option<Vec<u8>>,
 }
 
 impl Cmd {
@@ -110,6 +111,7 @@ impl Cmd {
             cwd: None,
             env: Vec::new(),
             ids: None,
+            stdin: None,
         }
     }
 
@@ -140,6 +142,13 @@ impl Cmd {
     /// Zusätzliche Umgebungsvariable (die Umgebung ist sonst leer).
     pub fn env(mut self, k: impl Into<String>, v: impl Into<String>) -> Self {
         self.env.push((k.into(), v.into()));
+        self
+    }
+
+    /// Daten, die auf stdin des Programms geschrieben werden (danach EOF).
+    /// Ohne Aufruf ist stdin leer (`/dev/null`).
+    pub fn stdin_bytes(mut self, data: impl Into<Vec<u8>>) -> Self {
+        self.stdin = Some(data.into());
         self
     }
 
@@ -174,14 +183,19 @@ impl Cmd {
     }
 
     /// Startet das Programm und wartet auf Ende, Timeout oder Abbruch.
-    pub async fn run(self) -> Result<Output, ExecError> {
+    pub async fn run(mut self) -> Result<Output, ExecError> {
         let path = self.resolve()?;
         let mut cmd = self.build(&path);
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+        let input = self.stdin.take();
+        if input.is_some() {
+            cmd.stdin(Stdio::piped());
+        }
         let mut child = cmd.spawn().map_err(|source| ExecError::Spawn {
             program: self.program.clone(),
             source,
         })?;
+        let stdin_pipe = child.stdin.take();
         let (Some(so), Some(se)) = (child.stdout.take(), child.stderr.take()) else {
             return Err(ExecError::Io {
                 program: self.program,
@@ -189,8 +203,15 @@ impl Cmd {
             });
         };
         let max = self.max_output;
+        let feed = async move {
+            // Das Kind darf stdin vorzeitig schließen (EPIPE ist dann kein Fehler).
+            if let (Some(mut pipe), Some(data)) = (stdin_pipe, input) {
+                let _ = pipe.write_all(&data).await;
+                let _ = pipe.shutdown().await;
+            }
+        };
         let work = async {
-            let (o, e) = tokio::join!(read_capped(so, max), read_capped(se, max));
+            let (o, e, ()) = tokio::join!(read_capped(so, max), read_capped(se, max), feed);
             let st = child.wait().await;
             (o, e, st)
         };
@@ -378,6 +399,19 @@ mod tests {
         assert!(out.success());
         assert_eq!(out.stdout.len(), 1000);
         assert!(out.truncated);
+    }
+
+    #[tokio::test]
+    async fn stdin_bytes_reach_the_child() {
+        let out = Cmd::new("cat", T)
+            .stdin_bytes("a\0b $(x)\n")
+            .run()
+            .await
+            .unwrap();
+        assert_eq!(out.stdout, b"a\0b $(x)\n");
+        // Ohne stdin_bytes ist stdin leer.
+        let out = Cmd::new("cat", T).run().await.unwrap();
+        assert!(out.stdout.is_empty());
     }
 
     #[tokio::test]

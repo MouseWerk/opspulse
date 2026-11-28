@@ -8,6 +8,7 @@
 #   --user              Benutzer, unter dem der Server-Container rootless läuft (wird angelegt).
 #   --image             Image des Servers. Mit --build wird es aus diesem Repository gebaut.
 #   --agent-binary      Agent-Programm von hier statt aus dem Image nehmen.
+#   --image-archive     Image aus einer Datei laden (podman save), für Hosts ohne Internet.
 #   --install-packages  podman (und auf RHEL policycoreutils-python-utils) installieren, falls es fehlt.
 #
 # Das Skript ist wiederholbar: vorhandene Konfiguration (/etc/opspulse/agent.toml,
@@ -17,6 +18,7 @@ set -euo pipefail
 SVC_USER=opspulse
 IMAGE=localhost/opspulse:latest
 AGENT_BIN=""
+IMAGE_ARCHIVE=""
 BUILD=0
 INSTALL_PKGS=0
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,9 +30,10 @@ while [[ $# -gt 0 ]]; do
     --user) SVC_USER="$2"; shift 2 ;;
     --image) IMAGE="$2"; shift 2 ;;
     --agent-binary) AGENT_BIN="$2"; shift 2 ;;
+    --image-archive) IMAGE_ARCHIVE="$2"; shift 2 ;;
     --build) BUILD=1; shift ;;
     --install-packages) INSTALL_PKGS=1; shift ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $1" >&2; exit 2 ;;
   esac
 done
@@ -114,6 +117,12 @@ if [[ $BUILD -eq 1 ]]; then
     | runuser -u "$SVC_USER" -- tar -C "$CTX" -xf -
   as_user podman build -t "$IMAGE" -f "$CTX/Containerfile" "$CTX"
   rm -rf "$CTX"
+fi
+if [[ -n "$IMAGE_ARCHIVE" ]]; then
+  [[ -r "$IMAGE_ARCHIVE" ]] || die "Image-Archiv $IMAGE_ARCHIVE nicht lesbar"
+  say "Lade Image aus $IMAGE_ARCHIVE"
+  # Der Dienstbenutzer liest aus stdin, so muss er die Datei selbst nicht lesen dürfen.
+  as_user podman load < "$IMAGE_ARCHIVE"
 fi
 as_user podman image exists "$IMAGE" || die "Image $IMAGE fehlt für $SVC_USER (--build oder podman pull)"
 

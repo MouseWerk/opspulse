@@ -14,6 +14,7 @@ mod auth;
 mod caddy;
 mod containers;
 mod drift;
+mod export;
 mod files;
 mod heartbeats;
 mod host;
@@ -197,6 +198,17 @@ pub fn router(app: &AppState) -> Router<AppState> {
             "/alert-rules/{id}",
             put(alerts::update_rule).delete(alerts::delete_rule),
         )
+        // Export für Dashboards (Kalzit, Grafana, Prometheus)
+        .route("/export/summary", get(export::summary))
+        .route("/export/metrics", get(export::metrics))
+        .route("/export/disks", get(export::disks))
+        .route("/export/containers", get(export::containers))
+        .route("/export/heartbeats", get(export::heartbeats))
+        .route("/export/tls", get(export::tls))
+        .route("/export/alerts", get(export::alerts))
+        .route("/export/drift", get(export::drift))
+        .route("/export/updates", get(export::updates))
+        .route("/export/prometheus", get(export::prometheus))
         // Audit
         .route("/audit", get(audit::list))
         .route("/audit/verify", get(audit::verify))

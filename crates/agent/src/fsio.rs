@@ -196,6 +196,52 @@ pub fn atomic_write(path: &Path, data: &[u8], opts: WriteOpts) -> Result<()> {
     Ok(())
 }
 
+/// Schreibt `data` in die bestehende Datei selbst: öffnen ohne Symlink zu
+/// folgen, kürzen, schreiben, `fsync`. Inode, Modus und Eigentümer bleiben
+/// erhalten; nur so sieht ein Container mit einzeln eingebundener Datei
+/// (Bind-Mount am Inode) die neue Fassung. Nicht atomar: ein Abbruch mitten im
+/// Schreiben hinterlässt eine unvollständige Datei. Existiert das Ziel nicht,
+/// wird es wie bei [`atomic_write`] neu angelegt.
+pub fn write_in_place(path: &Path, data: &[u8], opts: WriteOpts) -> Result<()> {
+    match std::fs::symlink_metadata(path) {
+        Ok(m) if m.file_type().is_file() => {}
+        Ok(_) => {
+            return Err(Error::invalid(format!(
+                "{} exists but is not a regular file",
+                path.display()
+            )));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return atomic_write(path, data, opts);
+        }
+        Err(e) => return Err(e.into()),
+    }
+    let mut file = OpenOptions::new()
+        .write(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC)
+        .open(path)
+        .map_err(|e| {
+            if is_symlink_error(&e) {
+                Error::forbidden(format!(
+                    "{} is a symbolic link; refusing to follow it",
+                    path.display()
+                ))
+            } else {
+                e.into()
+            }
+        })?;
+    if !file.metadata()?.is_file() {
+        return Err(Error::invalid(format!(
+            "{} is not a regular file",
+            path.display()
+        )));
+    }
+    file.set_len(0)?;
+    file.write_all(data)?;
+    file.sync_all()?;
+    Ok(())
+}
+
 /// Führt `f` mit Dateisystem-Rechten von `id` aus (`setfsuid`/`setfsgid`).
 ///
 /// Damit kann ein Benutzer dem Agent keinen Symlink unterschieben, der
@@ -244,6 +290,41 @@ pub fn as_user<T>(id: &Identity, f: impl FnOnce() -> T) -> Result<T> {
 mod tests {
     use super::*;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn in_place_keeps_inode_mode_and_owner() {
+        use std::os::unix::fs::MetadataExt;
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("Caddyfile");
+        std::fs::write(&p, "long old content that is longer\n").unwrap();
+        std::fs::set_permissions(&p, Permissions::from_mode(0o640)).unwrap();
+        let before = std::fs::metadata(&p).unwrap();
+        // Ein zweiter Verweis steht für den Bind-Mount: er hängt am Inode.
+        let mount = d.path().join("mount");
+        std::fs::hard_link(&p, &mount).unwrap();
+        write_in_place(&p, b"new\n", WriteOpts::default()).unwrap();
+        let after = std::fs::metadata(&p).unwrap();
+        assert_eq!(before.ino(), after.ino());
+        assert_eq!(after.mode() & 0o7777, 0o640);
+        assert_eq!((before.uid(), before.gid()), (after.uid(), after.gid()));
+        assert_eq!(std::fs::read_to_string(&mount).unwrap(), "new\n");
+        // atomic_write dagegen ersetzt den Inode.
+        atomic_write(&p, b"x\n", WriteOpts::default()).unwrap();
+        assert_ne!(std::fs::metadata(&p).unwrap().ino(), before.ino());
+        assert_eq!(std::fs::read_to_string(&mount).unwrap(), "new\n");
+    }
+
+    #[test]
+    fn in_place_creates_missing_and_rejects_symlinks() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("new");
+        write_in_place(&p, b"a", WriteOpts::default()).unwrap();
+        assert_eq!(std::fs::read(&p).unwrap(), b"a");
+        let link = d.path().join("link");
+        symlink(&p, &link).unwrap();
+        assert!(write_in_place(&link, b"b", WriteOpts::default()).is_err());
+        assert_eq!(std::fs::read(&p).unwrap(), b"a");
+    }
 
     #[test]
     fn nofollow_rejects_symlinks() {

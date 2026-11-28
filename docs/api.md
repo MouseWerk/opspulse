@@ -185,6 +185,11 @@ EventSource schickt das Cookie mit; Keep-Alive-Kommentare alle 15 bis 20 s.
 - `GET /alerts/{id}`, `POST /alerts/{id}/ack` (operator)
 - Regeln: `GET/POST /alert-rules`, `PUT/DELETE /alert-rules/{id}` `{name, source_type?: heartbeat|tls|drift|container|unit|updates|reboot|agent|disk, min_severity, target_id, notify_on_resolve?, repeat_every_seconds?, enabled?}`
 
+## Export für Dashboards
+
+Flache JSON-Daten für Kalzit und andere Dashboards (Rolle `viewer` bzw. Token-Scope `read`), Details und Feldnamen in `docs/kalzit.md`:
+`GET /export/summary`, `/export/metrics?hours=`, `/export/disks`, `/export/containers`, `/export/heartbeats`, `/export/tls`, `/export/alerts?state=`, `/export/drift`, `/export/updates`, `/export/prometheus` (Textformat).
+
 ## Audit
 
 - `GET /audit?action=caddy.&actor=&target_type=&target_id=&outcome=&since=&until=` (operator) → `[{id, occurred_at, actor_name, actor_kind, source_ip, action, target_type, target_id, outcome: success|failure|denied, before_state, after_state, diff, metadata, prev_hash, entry_hash}]`

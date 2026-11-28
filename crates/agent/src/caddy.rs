@@ -13,9 +13,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use x509_parser::extensions::GeneralName;
 use x509_parser::prelude::{FromDer, X509Certificate};
 
-use crate::config::{AdminAddr, Config, Policy};
+use crate::config::{AdminAddr, Config, Policy, WriteMode};
 use crate::error::{Error, Result};
-use crate::exec::{Cmd, truncate_utf8, which};
+use crate::exec::{Cmd, Output, truncate_utf8, which};
 use crate::fsio::{self, WriteOpts};
 use crate::{selinux, systemd};
 
@@ -32,6 +32,131 @@ fn binary(cfg: &Config) -> Result<String> {
                 cfg.caddy.binary
             ))
         })
+}
+
+// --- Container-Modus -----------------------------------------------------------------------
+
+/// Exit-Codes von `docker exec`/`podman exec`, die nicht von `caddy` stammen:
+/// 125 (Daemon-Fehler), 126 (nicht ausführbar), 127 (nicht gefunden).
+const EXEC_INFRA_CODES: [i32; 3] = [125, 126, 127];
+
+/// Argumente für `<rt> exec [-i] <container> <tail...>`.
+pub fn exec_args(container: &str, stdin: bool, tail: &[&str]) -> Vec<String> {
+    let mut v = vec!["exec".to_string()];
+    if stdin {
+        v.push("-i".into());
+    }
+    v.push(container.to_string());
+    v.extend(tail.iter().map(|s| (*s).to_string()));
+    v
+}
+
+/// `<rt> inspect --format {{.State.Running}} <container>`.
+pub fn inspect_args(container: &str) -> Vec<String> {
+    vec![
+        "inspect".into(),
+        "--format".into(),
+        "{{.State.Running}}".into(),
+        container.to_string(),
+    ]
+}
+
+/// Prüfen ohne Shell: die Caddyfile kommt über stdin. Relative `import`-Pfade
+/// lösen sich dann gegen `/dev` auf (nicht gegen die echte Caddyfile); Snippets
+/// und `import` mit absolutem Pfad funktionieren.
+pub fn validate_tail() -> [&'static str; 6] {
+    [
+        "caddy",
+        "adapt",
+        "--config",
+        "/dev/stdin",
+        "--adapter",
+        "caddyfile",
+    ]
+}
+
+/// `caddy reload` im Container. Ohne `--address`: Caddy nimmt die Admin-Adresse
+/// aus der Konfiguration im Container (Standard `localhost:2019`); die Adresse
+/// aus `caddy.admin_api` gilt für den Host und passt dort nicht zwingend.
+pub fn reload_tail(container_caddyfile: &str) -> Vec<String> {
+    vec![
+        "caddy".into(),
+        "reload".into(),
+        "--config".into(),
+        container_caddyfile.to_string(),
+        "--adapter".into(),
+        "caddyfile".into(),
+    ]
+}
+
+/// Programm für Container-Aufrufe; `HOME` braucht die docker-CLI.
+fn runtime_cmd(runtime: &str, timeout: Duration) -> Cmd {
+    Cmd::new(runtime, timeout).env("HOME", "/root")
+}
+
+async fn container_running(cfg: &Config, runtime: &str, container: &str) -> Result<bool> {
+    let out = runtime_cmd(runtime, cfg.limits.command_timeout())
+        .args(inspect_args(container))
+        .run()
+        .await?;
+    Ok(out.success() && out.stdout_text().trim() == "true")
+}
+
+async fn require_running(cfg: &Config, runtime: &str, container: &str) -> Result<()> {
+    if container_running(cfg, runtime, container).await? {
+        Ok(())
+    } else {
+        Err(Error::command_failed(
+            format!("the Caddy container `{container}` is not running"),
+            None,
+        ))
+    }
+}
+
+/// Weist Fehler der Container-Laufzeit selbst (nicht von `caddy`) ab.
+fn check_exec_infra(out: &Output, what: &str) -> Result<()> {
+    if out.status.is_none_or(|c| EXEC_INFRA_CODES.contains(&c)) {
+        let text = out.combined_text();
+        return Err(Error::command_failed(
+            format!("{what} failed: {}", text.trim()),
+            Some(serde_json::json!({ "exit_code": out.status, "output": text })),
+        ));
+    }
+    Ok(())
+}
+
+async fn validate_in_container(
+    cfg: &Config,
+    runtime: &str,
+    container: &str,
+    content: &str,
+) -> Result<CaddyValidation> {
+    require_running(cfg, runtime, container).await?;
+    let out = runtime_cmd(runtime, cfg.limits.command_timeout())
+        .args(exec_args(container, true, &validate_tail()))
+        .arg("--validate")
+        .stdin_bytes(content.as_bytes())
+        .max_output(4 * MAX_VALIDATION_OUTPUT)
+        .run()
+        .await?;
+    check_exec_infra(&out, "validating the Caddyfile in the container")?;
+    // `caddy adapt` schreibt die ganze JSON-Konfiguration nach stdout, mit schon
+    // eingesetzten `{$VAR}`-Werten (Geheimnisse). Nur stderr (Fehler, Warnungen) ist Ausgabe.
+    let mut output = out.stderr_text();
+    truncate_utf8(&mut output, MAX_VALIDATION_OUTPUT);
+    Ok(CaddyValidation {
+        valid: out.success(),
+        warnings: extract_warnings(&output),
+        output,
+    })
+}
+
+/// Schreibt die Caddyfile auf dem Host in der konfigurierten Weise.
+fn write_caddyfile(mode: WriteMode, path: &Path, bytes: &[u8], opts: WriteOpts) -> Result<()> {
+    match mode {
+        WriteMode::Rename => fsio::atomic_write(path, bytes, opts),
+        WriteMode::InPlace => fsio::write_in_place(path, bytes, opts),
+    }
 }
 
 // --- Parser und Hilfen (rein) ----------------------------------------------------------
@@ -252,20 +377,30 @@ pub async fn admin_reachable(addr: &AdminAddr) -> bool {
 // --- Operationen -----------------------------------------------------------------------------
 
 pub async fn status(cfg: &Config, policy: &Policy) -> Result<CaddyStatus> {
-    let installed = which(&cfg.caddy.binary).is_some();
+    let container = cfg.caddy_container();
+    let installed = match container {
+        // Im Container gilt Caddy als vorhanden, wenn der Container läuft.
+        Some((rt, c)) => container_running(cfg, rt, c).await.unwrap_or(false),
+        None => which(&cfg.caddy.binary).is_some(),
+    };
     let version = if installed {
-        match Cmd::new(&cfg.caddy.binary, Duration::from_secs(10))
-            .arg("version")
-            .run()
-            .await
-        {
+        let cmd = match container {
+            Some((rt, c)) => runtime_cmd(rt, Duration::from_secs(10)).args(exec_args(
+                c,
+                false,
+                &["caddy", "version"],
+            )),
+            None => Cmd::new(&cfg.caddy.binary, Duration::from_secs(10)).arg("version"),
+        };
+        match cmd.run().await {
             Ok(o) if o.success() => parse_version(&o.stdout_text()),
             _ => None,
         }
     } else {
         None
     };
-    let service_state = if systemd::available() {
+    // Im Container-Modus gibt es keine Caddy-Unit auf dem Host.
+    let service_state = if container.is_none() && systemd::available() {
         systemd::active_state(cfg, policy, &Scope::System, &cfg.caddy.service_unit).await
     } else {
         None
@@ -321,6 +456,9 @@ fn check_caddyfile_text(content: &str) -> Result<()> {
 /// Prüft eine Caddyfile in einem privaten temporären Verzeichnis (0700).
 pub async fn validate(cfg: &Config, content: &str) -> Result<CaddyValidation> {
     check_caddyfile_text(content)?;
+    if let Some((rt, c)) = cfg.caddy_container() {
+        return validate_in_container(cfg, rt, c, content).await;
+    }
     let bin = binary(cfg)?;
     let dir = tempfile::Builder::new()
         .prefix("opspulse-caddy-")
@@ -352,6 +490,23 @@ pub async fn validate(cfg: &Config, content: &str) -> Result<CaddyValidation> {
 }
 
 async fn reload(cfg: &Config) -> Result<()> {
+    if let Some((rt, c)) = cfg.caddy_container() {
+        require_running(cfg, rt, c).await?;
+        let path = cfg.caddy.container_caddyfile_path.to_string_lossy();
+        let out = runtime_cmd(rt, cfg.limits.command_timeout())
+            .args(exec_args(c, false, &[]))
+            .args(reload_tail(&path))
+            .run()
+            .await?;
+        return if out.success() {
+            Ok(())
+        } else {
+            Err(Error::command_failed(
+                format!("caddy reload failed: {}", out.combined_text().trim()),
+                Some(serde_json::json!({ "exit_code": out.status, "output": out.combined_text() })),
+            ))
+        };
+    }
     match cfg.caddy.reload_method {
         ReloadMethod::AdminApi => {
             let bin = binary(cfg)?;
@@ -421,17 +576,18 @@ pub async fn apply(
         ));
     }
 
-    // 3. Atomar schreiben.
+    // 3. Schreiben (atomar per rename oder in place, je nach write_mode).
     let new_sha = Sha256Hex::digest(caddyfile.as_bytes());
     // Eine neue Datei gehört root, auch wenn der Agent mit einer anderen Gruppe läuft.
     let opts = WriteOpts {
         mode: None,
         owner: previous_sha.is_none().then_some((0, 0)),
     };
+    let write_mode = cfg.caddy.write_mode;
     let write = |bytes: Vec<u8>| {
         let p = path.clone();
         async move {
-            tokio::task::spawn_blocking(move || fsio::atomic_write(&p, &bytes, opts))
+            tokio::task::spawn_blocking(move || write_caddyfile(write_mode, &p, &bytes, opts))
                 .await
                 .map_err(|e| Error::internal(format!("write task failed: {e}")))?
         }
@@ -659,5 +815,241 @@ Valid configuration
             validate(&cfg, &big).await,
             Err(Error::PayloadTooLarge(_))
         ));
+    }
+
+    // --- Container-Modus mit einem Fake-Programm als "docker" ---------------------------
+
+    /// Legt ein Skript an, das jeden Aufruf (ein Argument je Zeile, `--` am Ende)
+    /// und stdin von `adapt` protokolliert. Der Aufruf `inspect` meldet `true`.
+    /// `BAD` im Text macht `adapt` ungültig; die Datei `fail-reload` lässt genau
+    /// ein `reload` scheitern; `down` lässt `inspect` `false` melden.
+    fn fake_runtime(dir: &Path) -> PathBuf {
+        let bin = dir.join("docker");
+        let script = format!(
+            r#"#!/bin/sh
+D='{d}'
+for a in "$@"; do printf '%s\n' "$a"; done >> "$D/calls.log"
+echo -- >> "$D/calls.log"
+case "$1" in
+  inspect)
+    if [ -e "$D/down" ]; then echo false; else echo true; fi ;;
+  exec)
+    case "$*" in
+      *" version") echo "v2.11.7 h1:abc=" ;;
+      *" adapt "*) cat > "$D/stdin.copy"
+        if grep -q BAD "$D/stdin.copy"; then echo "syntax error: BAD" >&2; exit 1; fi
+        echo '{{"apps":{{"secret":"JSON-DUMP"}}}}'
+        echo '{{"level":"warn","msg":"Caddyfile input is not formatted"}}' >&2
+        echo "Valid configuration" >&2 ;;
+      *" reload "*)
+        if [ -e "$D/fail-reload" ]; then rm "$D/fail-reload"; echo "reload boom" >&2; exit 1; fi ;;
+      *" infra") echo "daemon down" >&2; exit 125 ;;
+    esac ;;
+esac
+"#,
+            d = dir.display()
+        );
+        std::fs::write(&bin, script).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        bin
+    }
+
+    fn container_cfg(dir: &Path, caddyfile: &Path) -> Config {
+        let mut cfg = Config::default();
+        cfg.caddy.container = Some("proxy-caddy-1".into());
+        cfg.caddy.container_runtime = Some(fake_runtime(dir).to_string_lossy().into_owned());
+        cfg.caddy.caddyfile_path = caddyfile.to_path_buf();
+        cfg.caddy.write_mode = WriteMode::InPlace;
+        cfg.validate().unwrap();
+        cfg
+    }
+
+    fn calls(dir: &Path) -> Vec<Vec<String>> {
+        let text = std::fs::read_to_string(dir.join("calls.log")).unwrap_or_default();
+        text.split("--\n")
+            .filter(|c| !c.is_empty())
+            .map(|c| c.lines().map(str::to_string).collect())
+            .collect()
+    }
+
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    #[test]
+    fn container_argument_arrays() {
+        assert_eq!(
+            exec_args("c", false, &["caddy", "version"]),
+            ["exec", "c", "caddy", "version"]
+        );
+        let mut v = exec_args("c", true, &validate_tail());
+        v.push("--validate".into());
+        assert_eq!(
+            v,
+            [
+                "exec",
+                "-i",
+                "c",
+                "caddy",
+                "adapt",
+                "--config",
+                "/dev/stdin",
+                "--adapter",
+                "caddyfile",
+                "--validate"
+            ]
+        );
+        assert_eq!(
+            inspect_args("c"),
+            ["inspect", "--format", "{{.State.Running}}", "c"]
+        );
+        assert_eq!(
+            reload_tail("/etc/caddy/Caddyfile"),
+            [
+                "caddy",
+                "reload",
+                "--config",
+                "/etc/caddy/Caddyfile",
+                "--adapter",
+                "caddyfile"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn container_status_and_validate() {
+        let d = tempfile::tempdir().unwrap();
+        let cfg = container_cfg(d.path(), &d.path().join("Caddyfile"));
+        let st = status(&cfg, &Policy::new(&cfg).unwrap()).await.unwrap();
+        assert!(st.installed);
+        assert_eq!(st.version.as_deref(), Some("v2.11.7"));
+        assert!(st.service_state.is_none());
+
+        let text = "a.test {\n\trespond \"$(id)\"\n}\n";
+        let v = validate(&cfg, text).await.unwrap();
+        assert!(v.valid);
+        assert!(v.output.contains("Valid configuration"));
+        assert!(!v.output.contains("JSON-DUMP"));
+        assert_eq!(v.warnings.len(), 1);
+        // Der Text kam unverändert über stdin.
+        assert_eq!(
+            std::fs::read_to_string(d.path().join("stdin.copy")).unwrap(),
+            text
+        );
+        let all = calls(d.path());
+        assert_eq!(all[0][0], "inspect");
+        assert_eq!(
+            all.last().unwrap(),
+            &[
+                "exec",
+                "-i",
+                "proxy-caddy-1",
+                "caddy",
+                "adapt",
+                "--config",
+                "/dev/stdin",
+                "--adapter",
+                "caddyfile",
+                "--validate"
+            ]
+        );
+
+        let bad = validate(&cfg, "BAD {").await.unwrap();
+        assert!(!bad.valid);
+        assert!(bad.output.contains("syntax error: BAD"));
+
+        // Container gestoppt.
+        std::fs::write(d.path().join("down"), "").unwrap();
+        let st = status(&cfg, &Policy::new(&cfg).unwrap()).await.unwrap();
+        assert!(!st.installed && st.version.is_none());
+        assert!(matches!(
+            validate(&cfg, text).await,
+            Err(Error::CommandFailed { .. })
+        ));
+    }
+
+    #[tokio::test]
+    async fn container_runtime_errors_are_not_validation_results() {
+        let d = tempfile::tempdir().unwrap();
+        let cfg = container_cfg(d.path(), &d.path().join("Caddyfile"));
+        let out = runtime_cmd(
+            cfg.caddy.container_runtime.as_deref().unwrap(),
+            Duration::from_secs(5),
+        )
+        .args(exec_args("c", false, &["infra"]))
+        .run()
+        .await
+        .unwrap();
+        assert_eq!(out.status, Some(125));
+        assert!(check_exec_infra(&out, "x").is_err());
+        // Eine fehlende Laufzeit meldet Unsupported.
+        let mut missing = cfg.clone();
+        missing.caddy.container_runtime = Some("/nonexistent/docker".into());
+        assert!(matches!(
+            validate(&missing, "a.test {\n}\n").await,
+            Err(Error::Unsupported(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn container_apply_writes_in_place_and_reloads() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("Caddyfile");
+        let old = "old.test {\n}\n";
+        std::fs::write(&path, old).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+        let before = std::fs::metadata(&path).unwrap();
+        let cfg = container_cfg(d.path(), &path);
+
+        let new = "new.test {\n}\n";
+        let res = apply(&cfg, new.into(), Some(Sha256Hex::digest(old)))
+            .await
+            .unwrap();
+        assert!(res.validation.valid);
+        let after = std::fs::metadata(&path).unwrap();
+        assert_eq!(after.ino(), before.ino());
+        assert_eq!(after.mode() & 0o7777, 0o640);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), new);
+        let last = calls(d.path()).pop().unwrap();
+        assert_eq!(
+            last,
+            [
+                "exec",
+                "proxy-caddy-1",
+                "caddy",
+                "reload",
+                "--config",
+                "/etc/caddy/Caddyfile",
+                "--adapter",
+                "caddyfile"
+            ]
+        );
+
+        // Reload scheitert: alter Inhalt kommt zurück, Inode bleibt, es wird erneut geladen.
+        std::fs::write(d.path().join("fail-reload"), "").unwrap();
+        let before_reloads = calls(d.path())
+            .iter()
+            .filter(|c| c.iter().any(|a| a == "reload"))
+            .count();
+        let err = apply(
+            &cfg,
+            "third.test {\n}\n".into(),
+            Some(Sha256Hex::digest(new)),
+        )
+        .await
+        .unwrap_err();
+        assert!(matches!(err, Error::CommandFailed { .. }));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), new);
+        assert_eq!(std::fs::metadata(&path).unwrap().ino(), before.ino());
+        let reloads = calls(d.path())
+            .iter()
+            .filter(|c| c.iter().any(|a| a == "reload"))
+            .count();
+        assert_eq!(reloads - before_reloads, 2);
+
+        // Ungültig: Datei bleibt unberührt, kein Reload.
+        let err = apply(&cfg, "BAD".into(), Some(Sha256Hex::digest(new)))
+            .await
+            .unwrap_err();
+        assert!(matches!(err, Error::Validation { .. }));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), new);
     }
 }

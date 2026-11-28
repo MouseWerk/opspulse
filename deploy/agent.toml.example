@@ -47,9 +47,10 @@ drift_paths = [
 # Prüfen und Anwenden nicht (Antwort "unsupported").
 binary = "caddy"
 
-# Die Datei, die der Agent liest und beim Anwenden atomar ersetzt (rename). Ist sie als
-# einzelne Datei in einen Container gemountet, bleibt dort die alte Version stehen
-# (der Mount hängt am Inode): das Verzeichnis mounten, nicht die Datei.
+# Die Datei, die der Agent liest und beim Anwenden schreibt (siehe write_mode). Ist sie als
+# einzelne Datei in einen Container gemountet, bleibt dort nach einem rename die alte Version
+# stehen (der Mount hängt am Inode): dann write_mode = "in_place" setzen oder das Verzeichnis
+# mounten, nicht die Datei. Bei Caddy im Container ist das der Pfad auf dem HOST.
 caddyfile_path = "/etc/caddy/Caddyfile"
 
 # Admin-API von Caddy. Nur localhost, 127.0.0.0/8, ::1 oder ein Unix-Socket
@@ -62,6 +63,39 @@ admin_api = "http://localhost:2019"
 # "systemd":   ReloadUnit der service_unit; es gilt die Umgebung der Unit.
 reload_method = "admin_api"
 service_unit = "caddy.service"
+
+# --- Caddy im Container (Docker oder Podman) -----------------------------------------
+# Läuft Caddy als Container und gibt es auf dem Host kein `caddy`, hier den Container
+# eintragen. Dann laufen Status, Prüfen und Neuladen per `<runtime> exec` im Container
+# (ohne Shell, mit festem Argument-Array). `binary` wird ignoriert; `caddyfile_path`,
+# `storage_dir` und die Zertifikate bleiben Pfade auf dem Host.
+#   Status:   installed = Container läuft; Version per `caddy version` im Container.
+#   Prüfen:   `caddy adapt --config /dev/stdin --adapter caddyfile --validate`, der Text
+#             kommt über stdin. Einschränkung: relative `import`-Pfade lösen sich dann
+#             gegen /dev auf, nicht gegen die echte Caddyfile. Snippets in derselben Datei
+#             und `import` mit absolutem Pfad im Container funktionieren.
+#   Anwenden: Hash prüfen, prüfen, schreiben (write_mode), dann
+#             `caddy reload --config <container_caddyfile_path> --adapter caddyfile` im
+#             Container (nimmt die Admin-Adresse aus der Konfiguration im Container).
+#             Bei Fehlschlag wird die alte Datei zurückgeschrieben und erneut geladen.
+#   reload_method = "systemd" ist zusammen mit `container` ein Konfigurationsfehler.
+#
+# Name des Containers: [a-zA-Z0-9][a-zA-Z0-9_.-]*, höchstens 128 Zeichen.
+# container = "proxy-caddy-1"
+# "docker", "podman" oder ein absoluter Pfad (z. B. "/usr/bin/docker"). Pflicht mit `container`.
+# container_runtime = "docker"
+# Pfad der Caddyfile im Container (Ziel des Mounts).
+# container_caddyfile_path = "/etc/caddy/Caddyfile"
+#
+# Wie der Agent die Datei auf dem Host schreibt:
+#   "rename"   (Standard) Tempdatei + rename: atomar, aber neuer Inode.
+#   "in_place" bestehende Datei öffnen, kürzen, schreiben, fsync: Inode, Modus und Eigentümer
+#              bleiben. EMPFOHLEN, wenn die Caddyfile als einzelne Datei in den Container
+#              gemountet ist: der Mount hängt am Inode, nach einem rename sähe der Container
+#              die alte Datei weiter. Nicht atomar (ein Abbruch mitten im Schreiben hinterlässt
+#              eine unvollständige Datei; der Rollback stellt sie bei Fehlern wieder her).
+#              Die systemd-Unit braucht dafür Schreibrecht, siehe opspulse-agent.service.
+# write_mode = "in_place"
 
 # Speicherort der Zertifikate. Ohne Angabe sucht der Agent in
 # /var/lib/caddy/.local/share/caddy, $XDG_DATA_HOME/caddy und /root/.local/share/caddy.
