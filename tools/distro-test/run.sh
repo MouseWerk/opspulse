@@ -15,31 +15,34 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 cp "$AGENT" "$WORK/opspulse-agent"
 cp "$HERE/agent.toml" "$HERE/client.py" "$WORK/"
-RT="${CONTAINER_RUNTIME:-$(command -v podman || command -v docker)}"
+# Laufzeit wählbar; ohne Angabe docker, sonst podman. Die Container brauchen
+# Internet für die Paketlisten (eine Host-Firewall wie ufw kann das Netz von
+# podman blockieren, dann CONTAINER_RUNTIME=docker setzen oder freigeben).
+RT="${CONTAINER_RUNTIME:-$(command -v docker || command -v podman)}"
 
 start_agent='/t/opspulse-agent --config /t/agent.toml >/tmp/agent.log 2>&1 & sleep 1'
 
 echo "== Rocky Linux 9 (dnf4)"
 "$RT" run --rm -v "$WORK:/t:ro" docker.io/rockylinux/rockylinux:9 bash -c "
-  dnf -y -q install python3 >/dev/null 2>&1
+  dnf -y -q install python3 >/dev/null 2>&1 || { echo \"python3 nicht installierbar (Netz?)\"; exit 1; }
   echo \"dnf: \$(dnf -q check-update 2>/dev/null | grep -c '\.') Updates, \$(dnf -q updateinfo list --security 2>/dev/null | wc -l) Security-Zeilen\"
   $start_agent; python3 /t/client.py host_info update_check reboot_status"
 
 echo "== Fedora 42 (dnf5)"
 "$RT" run --rm -v "$WORK:/t:ro" registry.fedoraproject.org/fedora:42 bash -c "
-  dnf -y -q install python3 >/dev/null 2>&1; dnf -y -q downgrade curl libcurl >/dev/null 2>&1 || true
+  dnf -y -q install python3 >/dev/null 2>&1 || { echo \"python3 nicht installierbar (Netz?)\"; exit 1; }; dnf -y -q downgrade curl libcurl >/dev/null 2>&1 || true
   echo \"dnf5: \$(dnf -q check-update 2>/dev/null | grep -c '\.') Updates\"
   $start_agent; python3 /t/client.py host_info update_check"
 
 echo "== Ubuntu 24.04 (apt)"
 "$RT" run --rm -v "$WORK:/t:ro" docker.io/library/ubuntu:24.04 bash -c "
-  apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null 2>&1
+  apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null 2>&1 || { echo \"python3 nicht installierbar (Netz?)\"; exit 1; }
   echo \"apt: \$(apt list --upgradable 2>/dev/null | grep -c upgradable) Updates\"
   $start_agent; python3 /t/client.py host_info update_check"
 
 echo "== Rocky Linux 9 mit firewalld (privilegiert, eigener Netz-Namespace)"
 "$RT" run --rm --privileged -v "$WORK:/t:ro" docker.io/rockylinux/rockylinux:9 bash -c "
-  dnf -y -q install firewalld python3 dbus-daemon >/dev/null 2>&1
+  dnf -y -q install firewalld python3 dbus-daemon >/dev/null 2>&1 || { echo \"Pakete nicht installierbar (Netz?)\"; exit 1; }
   mkdir -p /run/dbus && dbus-daemon --system --fork
   (firewalld --nofork --nopid >/tmp/fw.log 2>&1 &)
   for _ in \$(seq 1 30); do firewall-cmd --state >/dev/null 2>&1 && break; sleep 1; done
