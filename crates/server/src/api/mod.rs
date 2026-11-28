@@ -212,6 +212,7 @@ pub fn router(app: &AppState) -> Router<AppState> {
         // Audit
         .route("/audit", get(audit::list))
         .route("/audit/verify", get(audit::verify))
+        .route("/audit/export", get(audit::export))
         .layer(DefaultBodyLimit::max(JSON_LIMIT));
 
     // Öffentlich erreichbare Endpunkte ohne Sitzung (eigene Geheimnisse in der URL bzw. im Header).

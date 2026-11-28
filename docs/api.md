@@ -194,3 +194,4 @@ Flache JSON-Daten für Kalzit und andere Dashboards (Rolle `viewer` bzw. Token-S
 
 - `GET /audit?action=caddy.&actor=&target_type=&target_id=&outcome=&since=&until=` (operator) → `[{id, occurred_at, actor_name, actor_kind, source_ip, action, target_type, target_id, outcome: success|failure|denied, before_state, after_state, diff, metadata, prev_hash, entry_hash}]`
 - `GET /audit/verify` (admin) → `{entries_checked, intact, first_broken_id}`
+- `GET /audit/export?format=csv|jsonl&<Filter wie oben>` (admin) → Download, aufsteigend nach ID, mit `prev_hash` und `entry_hash`. In CSV bekommen Werte, die mit `= + - @` beginnen, ein `'` vorangestellt (Schutz vor Formeln); für eine exakte Prüfung der Kette JSONL nehmen. Der Export selbst landet im Audit-Log.
