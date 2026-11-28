@@ -71,7 +71,7 @@ EventSource schickt das Cookie mit; Keep-Alive-Kommentare alle 15 bis 20 s.
 
 ## System
 
-- `GET /system/status` → `{version, protocol_version, read_only, started_at, agent: {reachable, error, host: HostInfo|null}, podman: {enabled, reachable, error, engine, version}}`. Beim Start der App laden; `read_only` und `agent.reachable` steuern, ob Aktionen angeboten werden.
+- `GET /system/status` → `{version, protocol_version, read_only, started_at, agent: {reachable, error, host: HostInfo|null}, podman: {enabled, reachable, error, engine, version}}`. Beim Start der App laden; `read_only` und `agent.reachable` steuern, ob Aktionen angeboten werden. `agent.host` enthält zusätzlich `mutations_allowed` (Agent-Schalter `allow_mutations`), `unit_allowlist` (Glob-Muster steuerbarer Units) und `quadlet_users`.
 - `GET /overview` → Dashboard: `{host, metrics, agent_reachable, read_only, containers: {enabled, reachable, total, running, stopped, zombies:[{id,name,reason}]}, heartbeats: {status: n}, tls: {status: n}, tls_next_expiries: [...], drift: {status: n}, alerts: {by_severity: {...}, firing: [Alert]}, updates: {checked_at, manager, pending, security, reboot_required}|null, caddy: {active_snapshot_id, last_synced_at}}`
 - `GET /settings`, `PUT /settings` (admin): `{metrics_retention_days, history_retention_days, update_check_hours, disk_warn_percent, disk_critical_percent, container_alerts, unit_alerts, update_alerts}`
 

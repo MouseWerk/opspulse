@@ -28,9 +28,12 @@ File-Drop, Webhook-Relay, Audit-Log.
   ohne Domain und ohne eigenes Zertifikat. Den Port nur an die Tailscale-IP binden, nie an 0.0.0.0, weil
   Container-Ports an der Host-Firewall vorbeigehen. Steuerbefehle des Agents bleiben aus, bis der
   Owner sie freigibt. Konkrete Adressen gehören nicht in dieses öffentliche Repo.
+- 2026-11-28: Design- und Wording-Fragen der Oberfläche (Schrift, Begriffe, Speichern-Verhalten, Rollback-Bestätigung,
+  mobile Editoren) entscheidet das Designkonzept selbst; die Entscheidungen stehen in `design/CONCEPT.md`.
 - Lizenz: noch nicht festgelegt.
 
 ## Stand
 
 - Schritt 1 (Workspace, IPC-Protokoll, Schema): fertig.
-- Schritt 2 (Agent und Server), 3 (Frontend), 4 (Containerfile, Quadlet, Unit, README): offen.
+- Schritt 2 (Agent und Server) und 4 (Containerfile, Quadlet, Unit, install.sh, README): fertig.
+- Schritt 3 (Frontend nach `design/CONCEPT.md`): in Arbeit.
