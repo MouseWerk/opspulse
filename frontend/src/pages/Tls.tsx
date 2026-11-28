@@ -97,7 +97,7 @@ export function TlsPage() {
           <Load q={q} what="Die Endpunkte konnten nicht geladen werden.">
             {() => (
               <DataTable label="TLS-Endpunkte" columns={cols} rows={rows} rowKey={(e) => e.id} selected={sel} onSelect={(e) => nav('/tls/' + e.id)}
-                empty={<Empty title="Noch kein Endpunkt." action={<Button variant="primary" icon={Plus} gate={op} onClick={() => setForm(EMPTY)}>Endpunkt anlegen…</Button>}>Trage Host und Port ein. OpsPulse prüft das Zertifikat regelmäßig und warnt vor dem Ablauf.</Empty>} />
+                empty={<Empty title="Noch kein Endpunkt.">Trage Host und Port ein. OpsPulse prüft das Zertifikat regelmäßig und warnt vor dem Ablauf.</Empty>} />
             )}
           </Load>
         </Panel>

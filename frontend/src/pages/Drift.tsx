@@ -93,7 +93,7 @@ export function DriftPage() {
           <Load q={q} what="Die überwachten Dateien konnten nicht geladen werden.">
             {() => (
               <DataTable label="Überwachte Dateien" columns={cols} rows={rows} rowKey={(w) => w.id} selected={sel} onSelect={(w) => { setPick(null); nav('/drift/' + w.id); }}
-                empty={<Empty title="Noch keine Datei überwacht." action={<Button variant="primary" icon={Plus} gate={admin} onClick={() => setForm(EMPTY)}>Datei überwachen…</Button>}>Trage Dateien ein, deren Änderung dir nicht entgehen darf, zum Beispiel <Mono>/etc/ssh/sshd_config</Mono>.</Empty>} />
+                empty={<Empty title="Noch keine Datei überwacht.">Trage Dateien ein, deren Änderung dir nicht entgehen darf, zum Beispiel <Mono>/etc/ssh/sshd_config</Mono>.</Empty>} />
             )}
           </Load>
         </Panel>

@@ -167,7 +167,8 @@ h2.sec { font-size: var(--text-md); line-height: var(--text-md--line-height); fo
 .split > *, .field { min-width: 0; }
 
 /* ---------- Status ---------- */
-.st { display: inline-flex; align-items: center; gap: 0.375rem; white-space: nowrap; }
+.st { display: inline-flex; align-items: center; gap: 0.375rem; white-space: nowrap; vertical-align: top; }
+/* vertical-align: top: inline-flex läge sonst auf der Unterkante des Symbols statt auf der Textlinie. */
 .sg { width: 0.875rem; height: 0.875rem; flex: none; }
 .sg-ok { color: var(--ok); } .sg-warn { color: var(--warn); } .sg-crit { color: var(--crit); }
 .sg-unknown, .sg-new { color: var(--unknown); } .sg-paused { color: var(--paused); } .sg-info { color: var(--accent); }
@@ -564,6 +565,8 @@ textarea.input { height: auto; padding: 0.5rem 0.625rem; line-height: var(--text
   /* Telefon: in Tabellen darf alles umbrechen, damit keine Tabelle seitlich rollen muss. */
   @container main (max-width: 39.99rem) {
     .tbl td, .tbl td.nowrap, .tbl td .nowrap, .tbl td .mono { white-space: normal; overflow-wrap: anywhere; }
+    /* Zahl und Einheit bleiben zusammen ("69,9 GiB", "65 %"); Platz geben Text-Spalten ab. */
+    .tbl td.num, .tbl td.num * { white-space: nowrap; overflow-wrap: normal; }
     .tbl .two { min-width: 0; }
     .cellbar { display: block; }
     .cellbar .meter { display: none; }

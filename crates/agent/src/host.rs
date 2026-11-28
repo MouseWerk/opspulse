@@ -238,6 +238,11 @@ pub async fn host_metrics() -> Result<HostMetrics> {
             if is_pseudo_fs(&fs_type) || disks.iter().any(|x| x.mount_point == mount) {
                 continue;
             }
+            // Mounts, die nur im Namespace des Agents existieren (Bind-Mounts der
+            // systemd-Härtung wie /var/tmp oder ReadWritePaths), sind keine Platten des Hosts.
+            if !host_ro.is_empty() && !host_ro.contains_key(&mount) {
+                continue;
+            }
             disks.push(DiskUsage {
                 device: d.name().to_string_lossy().into_owned(),
                 fs_type,
