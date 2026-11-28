@@ -3,7 +3,7 @@
 All notable changes to OpsPulse. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-11-28
 
 First release.
 
