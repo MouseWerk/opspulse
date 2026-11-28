@@ -169,6 +169,31 @@ curl -fsS https://ops.example.internal/api/v1/ping/<uuid>/fail
 backup.sh > /tmp/backup.log 2>&1; curl -fsS --data-binary @/tmp/backup.log https://ops.example.internal/api/v1/ping/<uuid>/$?
 ```
 
+For cron jobs, `deploy/opspulse-ping` sends the exit code and never fails the job itself:
+
+```bash
+install -m 0755 deploy/opspulse-ping /usr/local/bin/opspulse-ping
+# crontab: run the job, then report its exit code
+0 3 * * * /usr/local/bin/backup.sh; /usr/local/bin/opspulse-ping <uuid> $?
+```
+
+Set `OPSPULSE_PING_BASE` if OpsPulse is not on `127.0.0.1:7480`. A job that reboots the host must
+ping before `systemctl reboot`.
+
+### Containers managed by Docker
+
+OpsPulse speaks the Docker-compatible API, so it can also watch a Docker host. Do not mount the
+Docker socket: it grants root. Put a read-only proxy in front and point the server at it:
+
+```bash
+docker run -d --name opspulse-sockproxy --restart unless-stopped -p 127.0.0.1:2375:2375 \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro -e CONTAINERS=1 -e POST=0 \
+  tecnativa/docker-socket-proxy
+# server: OPSPULSE_PODMAN_SOCKET=tcp://127.0.0.1:2375, OPSPULSE_READ_ONLY=true
+```
+
+The container then needs `Network=host` (or another route to that port).
+
 ## Development
 
 ```bash

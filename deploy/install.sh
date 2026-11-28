@@ -20,6 +20,8 @@ AGENT_BIN=""
 BUILD=0
 INSTALL_PKGS=0
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Befehle als Dienstbenutzer dürfen nicht im (für ihn unlesbaren) Repository starten.
+cd /
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -75,7 +77,13 @@ esac
 say "Gruppe und Benutzer"
 getent group opspulse >/dev/null || groupadd --system opspulse
 if ! id "$SVC_USER" >/dev/null 2>&1; then
-  useradd --create-home --shell /usr/sbin/nologin --comment "OpsPulse" "$SVC_USER"
+  # Heißt der Benutzer wie die Socket-Gruppe, wird sie seine Hauptgruppe
+  # (useradd würde sonst an der schon vorhandenen Gruppe scheitern).
+  if [[ "$SVC_USER" == opspulse ]]; then
+    useradd --create-home --shell /usr/sbin/nologin --comment "OpsPulse" --gid opspulse "$SVC_USER"
+  else
+    useradd --create-home --shell /usr/sbin/nologin --comment "OpsPulse" "$SVC_USER"
+  fi
 fi
 usermod -aG opspulse "$SVC_USER"
 SVC_UID="$(id -u "$SVC_USER")"
@@ -98,7 +106,14 @@ as_user() {
 # --- Image ----------------------------------------------------------------------
 if [[ $BUILD -eq 1 ]]; then
   say "Baue $IMAGE (dauert beim ersten Mal einige Minuten)"
-  as_user podman build -t "$IMAGE" -f "$REPO_DIR/Containerfile" "$REPO_DIR"
+  # Der Build läuft als $SVC_USER, der das Repository (oft unter /root) nicht
+  # lesen darf. Deshalb den Build-Kontext in ein Verzeichnis des Benutzers kopieren.
+  CTX="$(runuser -u "$SVC_USER" -- mktemp -d -p "$SVC_HOME" opspulse-build.XXXXXX)"
+  tar -C "$REPO_DIR" --exclude=./target --exclude=./frontend/node_modules \
+      --exclude=./frontend/dist --exclude=./.git -cf - . \
+    | runuser -u "$SVC_USER" -- tar -C "$CTX" -xf -
+  as_user podman build -t "$IMAGE" -f "$CTX/Containerfile" "$CTX"
+  rm -rf "$CTX"
 fi
 as_user podman image exists "$IMAGE" || die "Image $IMAGE fehlt für $SVC_USER (--build oder podman pull)"
 
@@ -142,12 +157,13 @@ if ! as_user podman secret exists opspulse-secret-key 2>/dev/null; then
   head -c 32 /dev/urandom | base64 | tr -d '\n' | as_user podman secret create opspulse-secret-key - >/dev/null
   echo "  Secret opspulse-secret-key angelegt (sichere es mit: podman secret inspect --showsecret)"
 fi
-install -d -o "$SVC_USER" -g "$SVC_USER" -m 0700 "$SVC_HOME/.local/share/opspulse"
-install -d -o "$SVC_USER" -g "$SVC_USER" -m 0755 "$SVC_HOME/.config/containers/systemd"
+# Als der Benutzer anlegen, damit auch die Zwischenverzeichnisse ihm gehören.
+runuser -u "$SVC_USER" -- mkdir -p -m 0700 "$SVC_HOME/.local/share/opspulse"
+runuser -u "$SVC_USER" -- mkdir -p "$SVC_HOME/.config/containers/systemd"
 QUADLET="$SVC_HOME/.config/containers/systemd/opspulse.container"
 if [[ ! -f "$QUADLET" ]]; then
   sed -e "s#^Image=.*#Image=$IMAGE#" "$REPO_DIR/deploy/opspulse.container" > "$QUADLET"
-  chown "$SVC_USER:$SVC_USER" "$QUADLET"
+  chown "$SVC_USER:$(id -gn "$SVC_USER")" "$QUADLET"
 else
   echo "  $QUADLET existiert, bleibt unverändert"
 fi

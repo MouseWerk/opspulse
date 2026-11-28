@@ -63,7 +63,8 @@ Environment=OPSPULSE_TRUST_PROXY=true
 Environment=OPSPULSE_READ_ONLY=false
 Environment=OPSPULSE_LOG_FORMAT=json
 
-HealthCmd=/usr/local/bin/opspulse-server healthcheck
+# JSON-Form: das Image hat keine Shell, die Textform liefe über /bin/sh.
+HealthCmd=["/usr/local/bin/opspulse-server", "healthcheck"]
 HealthInterval=30s
 HealthStartPeriod=20s
 HealthRetries=3

@@ -36,4 +36,7 @@ File-Drop, Webhook-Relay, Audit-Log.
 
 - Schritt 1 (Workspace, IPC-Protokoll, Schema): fertig.
 - Schritt 2 (Agent und Server) und 4 (Containerfile, Quadlet, Unit, install.sh, README): fertig.
-- Schritt 3 (Frontend nach `design/CONCEPT.md`): in Arbeit.
+- Schritt 3 (Frontend nach `design/CONCEPT.md`): fertig.
+- Eigene Instanz läuft auf dem Produktivserver des Owners (nur lesend, nur im Tailnet). Docker-Container
+  liest sie über einen Socket-Proxy ohne Schreibrechte; Cronjobs melden sich per `opspulse-ping`.
+- Keine Discord-Unterstützung (Owner, 28.11.2026).
