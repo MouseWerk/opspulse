@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit-Log – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="audit">
+<div class="shell"><main class="main" id="main" tabindex="-1"><div class="page">
+<header class="page-head">
+  <div class="titles">
+    <h1>Audit-Log</h1>
+    <p class="sub">Jede Änderung und jeder abgelehnte Versuch. Einträge lassen sich nicht ändern oder löschen, jeder trägt den Hash seines Vorgängers.</p>
+  </div>
+  <div class="actions"><button class="btn" data-stub><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Exportieren…</button></div>
+</header>
+
+<div class="notice notice-ok"><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg><div class="body"><strong>Hash-Kette lückenlos.</strong> 4.812 Einträge geprüft, zuletzt um 14:30:02. Erster Eintrag vom 02.09.2026.</div><button class="btn" data-confirm="Kette geprüft: 4.812 Einträge, keine Abweichung.">Jetzt prüfen</button></div>
+
+<div class="toolbar">
+  <div class="input-icon grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Aktion, Ziel oder Person" aria-label="Audit-Log durchsuchen"></div>
+  <select class="select" style="width:auto" aria-label="Zeitraum"><option>Heute</option><option>Letzte 7 Tage</option><option>Letzte 30 Tage</option><option>Eigener Zeitraum…</option></select>
+  <select class="select c-hide-sm" style="width:auto" aria-label="Wer"><option>Alle Akteure</option><option>Personen</option><option>API-Tokens</option><option>System</option></select>
+  <div class="chips" role="group" aria-label="Nach Ergebnis filtern">
+    <button class="chip" aria-pressed="true">Alle</button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>Fehlgeschlagen</button>
+    <button class="chip" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Abgelehnt</button>
+  </div>
+</div>
+
+<div class="split wide-detail">
+  <section class="panel">
+    <div class="tbl-wrap"><table class="tbl" data-select-group="au">
+      <thead><tr><th>Zeit</th><th class="c-hide-sm">Wer</th><th>Aktion</th><th class="c-hide-sm">Ziel</th><th>Ergebnis</th></tr></thead>
+      <tbody>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">14:31:52</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>m.keller</span></td><td><div class="two"><span class="mono">caddy.apply</span><small class="mob-only">m.keller</small></div></td><td class="c-hide-sm">Caddyfile, Version 42</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">14:12:09</td><td class="c-hide-sm"><span class="st subtle"><svg class="i" aria-hidden="true"><use href="#i-server"/></svg>System</span></td><td><div class="two"><span class="mono">heartbeat.status</span><small class="mob-only">System</small></div></td><td class="c-hide-sm">Backup Nextcloud (restic)</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">13:58:41</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg>deploy-bot</span></td><td><div class="two"><span class="mono">container.restart</span><small class="mob-only">deploy-bot</small></div></td><td class="c-hide-sm mono">nextcloud</td><td><span class="st st-warn" title="abgelehnt"><svg class="i" role="img" aria-label="abgelehnt"><use href="#i-lock"/></svg><span class="c-hide-lg" aria-hidden="true">abgelehnt</span></span></td></tr>
+        <tr data-select="role" aria-selected="true" tabindex="0"><td class="mono">13:40:03</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>a.schmidt</span></td><td><div class="two"><span class="mono">user.update</span><small class="mob-only">a.schmidt</small></div></td><td class="c-hide-sm">Benutzer j.wagner</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">12:20:47</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>m.keller</span></td><td><div class="two"><span class="mono">drift.accept</span><small class="mob-only">m.keller</small></div></td><td class="c-hide-sm mono">/etc/chrony.conf</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">11:02:15</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>m.keller</span></td><td><div class="two"><span class="mono">caddy.apply</span><small class="mob-only">m.keller</small></div></td><td class="c-hide-sm">Caddyfile, Version 42</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">10:48:30</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>a.schmidt</span></td><td><div class="two"><span class="mono">token.create</span><small class="mob-only">a.schmidt</small></div></td><td class="c-hide-sm">API-Token „deploy-bot“</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">09:15:02</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>j.wagner</span></td><td><div class="two"><span class="mono">auth.login</span><small class="mob-only">j.wagner</small></div></td><td class="c-hide-sm subtle">von 10.20.8.44</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">09:14:40</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>j.wagner</span></td><td><div class="two"><span class="mono">auth.login</span><small class="mob-only">j.wagner</small></div></td><td class="c-hide-sm subtle">von 10.20.8.44</td><td><span class="st st-crit" title="fehlgeschlagen"><svg class="sg sg-crit" role="img" aria-label="fehlgeschlagen"><use href="#s-crit"/></svg><span class="c-hide-lg" aria-hidden="true">fehlgeschlagen</span></span></td></tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub><td class="mono">08:02:11</td><td class="c-hide-sm"><span class="st"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>m.keller</span></td><td><div class="two"><span class="mono">quadlet.write</span><small class="mob-only">m.keller</small></div></td><td class="c-hide-sm mono">paperless-worker.container</td><td><span class="st st-ok" title="ausgeführt"><svg class="sg sg-ok" role="img" aria-label="ausgeführt"><use href="#s-ok"/></svg><span class="c-hide-lg" aria-hidden="true">ausgeführt</span></span></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <aside class="panel detail" aria-labelledby="h-au">
+    <div class="panel-head"><h2 id="h-au">Eintrag 4.809</h2><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>passt zur Kette</span></div>
+    <div class="panel-body stack">
+      <p><strong>a.schmidt</strong> hat die Rolle von <strong>j.wagner</strong> von „Betrachter“ auf „Operator“ geändert.</p>
+      <dl class="kv">
+        <dt>Zeit</dt><dd class="mono">28.11.2026, 13:40:03,418</dd>
+        <dt>Wer</dt><dd>a.schmidt, Admin, angemeldet mit Passwort</dd>
+        <dt>Von</dt><dd class="mono">10.20.8.12</dd>
+        <dt>Aktion</dt><dd class="mono">user.update</dd>
+        <dt>Ergebnis</dt><dd>ausgeführt</dd>
+      </dl>
+      <div class="diff">
+        <div class="diff-head"><span class="grow">Vorher und nachher</span><span class="diff-stat"><span class="a">+1</span><span class="d">−1</span></span></div>
+        <div class="diff-body" tabindex="0" aria-label="Änderung am Benutzer j.wagner">
+          <div class="dl"><b>1</b><b>1</b><em> </em><span>{</span></div>
+          <div class="dl"><b>2</b><b>2</b><em> </em><span>  "username": "j.wagner",</span></div>
+          <div class="dl del"><b>3</b><b></b><em aria-label="entfernt">−</em><span>  "role": "viewer",</span></div>
+          <div class="dl add"><b></b><b>3</b><em aria-label="hinzugefügt">+</em><span>  "role": "operator",</span></div>
+          <div class="dl"><b>4</b><b>4</b><em> </em><span>  "is_disabled": false</span></div>
+          <div class="dl"><b>5</b><b>5</b><em> </em><span>}</span></div>
+        </div>
+      </div>
+      <dl class="kv">
+        <dt>Hash</dt><dd class="hash">b7e41f0c9a3d5e82c16f7a04d9b3e5f1 6c8a2d70e4b19f35a7c0d6e2f8b41a93</dd>
+        <dt>Vorgänger</dt><dd class="hash">2a90c7e15d3f8b64e0a1c9d72f5b3e86 d41f07a9c2e6b5380f7d1a4c9e2b6053</dd>
+      </dl>
+    </div>
+  </aside>
+</div>
+
+</div></main></div>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

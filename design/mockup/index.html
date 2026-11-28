@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übersicht – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="overview">
+<div class="shell"><main class="main" id="main" tabindex="-1"><div class="page">
+<div class="notice notice-warn ro-only"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div class="body"><strong>Diese Instanz ist nur lesend.</strong> Steuerbefehle sind im Agent deaktiviert. Du siehst alles, kannst aber nichts starten, stoppen oder anwenden.</div></div>
+<header class="page-head">
+  <div class="titles">
+    <p class="crumbs">Übersicht</p>
+    <h1>Drei offene Alerts, sonst läuft alles</h1>
+    <p class="sub"><span class="mono">ops01.example.internal</span>, Rocky Linux 9.5, läuft seit 41 Tagen. Stand 14:32:07, wird live aktualisiert.</p>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="stack col-8">
+  <section class="panel" aria-labelledby="h-alerts">
+    <div class="panel-head"><h2 id="h-alerts">Offene Alerts <span class="tag">3</span></h2><a class="more" href="#" data-stub>Alle Alerts</a></div>
+    <div class="alert-row sev-crit">
+      <svg class="sg sg-crit" role="img" aria-label="Kritisch"><use href="#s-crit"/></svg>
+      <span class="title">Container <span class="mono">paperless-worker</span> startet in Schleife</span>
+      <span class="meta">37 Neustarts in 60 Min., Health-Check meldet unhealthy. Seit 13:41 (vor 51 Min.).</span>
+      <span class="actions"><a class="btn" href="container.html">Logs ansehen</a><button class="btn btn-ghost" data-confirm="Alert bestätigt. Er bleibt offen, bis der Container wieder gesund ist.">Bestätigen</button></span>
+    </div>
+    <div class="alert-row sev-crit">
+      <svg class="sg sg-crit" role="img" aria-label="Kritisch"><use href="#s-crit"/></svg>
+      <span class="title">Heartbeat „Backup Nextcloud (restic)“ ist ausgeblieben</span>
+      <span class="meta">Fällig um 03:30, Karenz von 30 Min. abgelaufen. Letzter Erfolg gestern um 03:12.</span>
+      <span class="actions"><a class="btn" href="heartbeats.html">Verlauf ansehen</a><button class="btn btn-ghost" data-confirm="Alert bestätigt.">Bestätigen</button></span>
+    </div>
+    <div class="alert-row sev-warn">
+      <svg class="sg sg-warn" role="img" aria-label="Warnung"><use href="#s-warn"/></svg>
+      <span class="title">Zertifikat für <span class="mono">mail.example.internal:465</span> läuft in 12 Tagen ab</span>
+      <span class="meta">Schwelle 14 Tage erreicht. Aussteller: Example Internal CA. Bestätigt von a.schmidt um 09:20.</span>
+      <span class="actions"><a class="btn" href="#" data-stub>Im TLS-Radar öffnen</a></span>
+    </div>
+  </section>
+
+  <section class="panel lage" aria-labelledby="h-lage">
+    <div class="panel-head"><h2 id="h-lage">Lagebild</h2>
+      <span class="pulse-legend desk-only" aria-hidden="true"><span><span data-p="o"></span>in Ordnung</span><span><span data-p="w"></span>auffällig</span><span><span data-p="c"></span>gestört</span><span><span data-p="p"></span>pausiert</span><span><span data-p="n"></span>keine Daten</span></span>
+    </div>
+    <a class="lage-row" href="containers.html"><span class="st st-crit"><svg class="sg sg-crit" role="img" aria-label="Gestört"><use href="#s-crit"/></svg></span><span class="mod">Container</span><span class="say"><b>7 laufen</b>, 1 Zombie, 1 beendet</span><span data-p="ooooooooooooooooooooowcccc" aria-label="Letzte 24 Stunden: seit etwa 1 Stunde gestört"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="#" data-stub><span class="st st-ok"><svg class="sg sg-ok" role="img" aria-label="In Ordnung"><use href="#s-ok"/></svg></span><span class="mod">Systemd</span><span class="say"><b>9 angeheftete Units aktiv</b></span><span data-p="oooooooooooooooooooooooooo" aria-label="Letzte 24 Stunden ohne Störung"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="caddy.html"><span class="st st-ok"><svg class="sg sg-ok" role="img" aria-label="In Ordnung"><use href="#s-ok"/></svg></span><span class="mod">Proxy</span><span class="say"><b>7 Routen</b>, Caddy 2.8.4 läuft, Version 42 seit heute 11:02</span><span data-p="oooooooooooooooooooooooooo" aria-label="Letzte 24 Stunden ohne Störung"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="heartbeats.html"><span class="st st-crit"><svg class="sg sg-crit" role="img" aria-label="Gestört"><use href="#s-crit"/></svg></span><span class="mod">Heartbeats</span><span class="say"><b>3 pünktlich</b>, 1 ausgeblieben, 1 fehlgeschlagen, 1 verspätet</span><span data-p="oooooooooowoooooooocccccww" aria-label="Letzte 24 Stunden: seit 03:30 gestört"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="#" data-stub><span class="st st-warn"><svg class="sg sg-warn" role="img" aria-label="Auffällig"><use href="#s-warn"/></svg></span><span class="mod">TLS-Radar</span><span class="say"><b>7 von 8 Endpunkten gültig</b>, 1 läuft in 12 Tagen ab</span><span data-p="oooooooooooooooooowwwwwwww" aria-label="Letzte 24 Stunden: seit 09:00 auffällig"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="#" data-stub><span class="st st-warn"><svg class="sg sg-warn" role="img" aria-label="Auffällig"><use href="#s-warn"/></svg></span><span class="mod">Config-Drift</span><span class="say"><b>11 Dateien unverändert</b>, 1 weicht ab: <span class="mono">/etc/ssh/sshd_config</span></span><span data-p="oooooooooooooooooooooowwww" aria-label="Letzte 24 Stunden: seit 12:58 auffällig"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="#" data-stub><span class="st st-warn"><svg class="sg sg-warn" role="img" aria-label="Auffällig"><use href="#s-warn"/></svg></span><span class="mod">Updates</span><span class="say"><b>23 Pakete offen</b>, davon 4 Sicherheit. Neustart nötig: neuer Kernel installiert</span><span></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="#" data-stub><span class="st st-ok"><svg class="sg sg-ok" role="img" aria-label="In Ordnung"><use href="#s-ok"/></svg></span><span class="mod">Sicherheit</span><span class="say"><b>firewalld aktiv, SELinux enforcing</b>, 2 SSH-Sitzungen, 148 abgewiesene Logins in 24&nbsp;h</span><span></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+    <a class="lage-row" href="#" data-stub><span class="st st-ok"><svg class="sg sg-ok" role="img" aria-label="In Ordnung"><use href="#s-ok"/></svg></span><span class="mod">Webhook-Relay</span><span class="say"><b>312 Zustellungen in 24&nbsp;h</b>, 2 warten auf Wiederholung</span><span data-p="oooooooooooooooowooooooooo" aria-label="Letzte 24 Stunden: einmal auffällig"></span><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+  </section>
+
+  </div>
+  <div class="stack col-4">
+  <section class="panel" aria-labelledby="h-res">
+    <div class="panel-head"><h2 id="h-res">Auslastung</h2><a class="more" href="#" data-stub>Telemetrie</a></div>
+    <div class="panel-body res">
+      <div class="duo">
+        <div><div class="label">CPU, 8 Kerne</div><div class="big">23&nbsp;<small>%</small></div><svg data-v="14,18,16,22,19,25,31,28,22,18,21,35,48,41,30,24,22,19,23,26,22,20,24,23" aria-label="CPU-Verlauf der letzten Stunde"></svg><div class="subtle mono">Load 1,42 1,10 0,97</div></div>
+        <div><div class="label">Arbeitsspeicher</div><div class="big">11,2&nbsp;<small>von 15,4 GiB</small></div><svg data-v="66,66,67,67,68,68,69,70,70,71,71,72,72,72,73,73,72,73,73,73,73,73,73,73" aria-label="RAM-Verlauf der letzten Stunde"></svg><div class="subtle mono">Swap 0,3 von 4,0 GiB</div></div>
+      </div>
+      <div class="res-row"><span class="mono">/</span><span class="val">61&nbsp;% <small>30,5 von 50 GiB</small></span><div class="meter"><i style="width:61%"></i></div></div>
+      <div class="res-row"><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg><span class="mono">/var/lib/containers</span></span><span class="val">84&nbsp;% <small>168 von 200 GiB</small></span><div class="meter warn"><i style="width:84%"></i></div></div>
+      <div class="res-row"><span class="mono">/srv/backup</span><span class="val">47&nbsp;% <small>0,9 von 2,0 TiB</small></span><div class="meter"><i style="width:47%"></i></div></div>
+    </div>
+  </section>
+
+    <section class="panel" aria-labelledby="h-host">
+      <div class="panel-head"><h2 id="h-host">Host</h2></div>
+      <div class="panel-body">
+        <dl class="kv">
+          <dt>System</dt><dd>Rocky Linux 9.5 (Blue Onyx)</dd>
+          <dt>Kernel</dt><dd class="mono">5.14.0-503.14.1.el9_5.x86_64</dd>
+          <dt>Gestartet</dt><dd>18.10.2026, 02:14 (vor 41 Tagen)</dd>
+          <dt>Neustart</dt><dd><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>nötig</span> <span class="subtle">Kernel 503.16.1 ist installiert</span></dd>
+          <dt>Agent</dt><dd><span class="mono">0.1.0</span>, Protokoll 1</dd>
+          <dt>Erkannt</dt><dd>systemd, podman, caddy, firewalld, SELinux, dnf</dd>
+        </dl>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-last">
+      <div class="panel-head"><h2 id="h-last">Zuletzt geändert</h2><a class="more" href="audit.html">Audit-Log</a></div>
+      <div class="tbl-wrap"><table class="tbl">
+        <tbody>
+          <tr><td class="mono subtle">14:31</td><td>m.keller hat die Caddyfile angewendet</td></tr>
+          <tr><td class="mono subtle">13:40</td><td>a.schmidt hat j.wagner zum Operator gemacht</td></tr>
+          <tr><td class="mono subtle">12:20</td><td>m.keller hat die Baseline von <span class="mono">/etc/chrony.conf</span> bestätigt</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+</div>
+
+</div></main></div>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

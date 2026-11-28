@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmelden – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="login">
+<main class="login">
+  <div class="login-main"><div class="login-form">
+    <div class="nav-head" style="padding:0"><svg class="logo" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 12h4l2-7 3 12 3-9 1.5 4H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wordmark">OpsPulse</span></div>
+    <h1>Anmelden an ops01</h1>
+    <div class="notice notice-crit" role="alert" style="margin:0"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg><div class="body"><strong>Benutzername oder Passwort stimmt nicht.</strong> Noch 2 Versuche, danach ist das Konto 15 Min. gesperrt.</div></div>
+    <form action="index.html">
+      <div class="field"><label for="u">Benutzername</label><input class="input" id="u" name="u" value="m.keller" autocomplete="username" autocapitalize="none"></div>
+      <div class="field"><label for="p">Passwort</label><input class="input" id="p" type="password" autocomplete="current-password" aria-invalid="true"></div>
+      <button class="btn btn-primary" type="submit">Anmelden</button>
+    </form>
+    <div class="sep">oder</div>
+    <a class="btn" href="index.html"><svg class="i" aria-hidden="true"><use href="#i-key-round"/></svg>Mit Firmenkonto anmelden (OIDC)</a>
+    <p class="subtle">Passwort vergessen? Ein Admin setzt es dir in der Benutzerverwaltung zurück.</p>
+  </div></div>
+  <aside class="login-side" aria-label="Über diese Instanz">
+<pre class="issue"><b>ops01.example.internal</b>
+OpsPulse 0.1.0
+
+Zugriff nur für berechtigte Personen.
+Anmeldungen und alle Änderungen
+werden im Audit-Log festgehalten.
+
+Sitzung endet nach 12 Std. ohne Aktivität.</pre>
+  </aside>
+</main>
+
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

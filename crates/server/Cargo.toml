@@ -47,6 +47,10 @@ rustls-native-certs.workspace = true
 x509-parser.workspace = true
 lettre.workspace = true
 similar.workspace = true
+hmac.workspace = true
+async-stream.workspace = true
+urlencoding.workspace = true
+time = "0.3"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "test-util"] }

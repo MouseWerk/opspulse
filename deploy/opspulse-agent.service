@@ -1,0 +1,95 @@
+# OpsPulse host agent.
+#
+# Installation (einmalig):
+#   groupadd --system opspulse            # Gruppe, die den Socket benutzen darf
+#   install -m 0755 opspulse-agent /usr/local/bin/opspulse-agent
+#   install -d -m 0755 /etc/opspulse
+#   install -m 0640 agent.toml.example /etc/opspulse/agent.toml
+#   install -d -m 0755 /etc/containers/systemd        # falls System-Quadlets verwaltet werden
+#   systemctl daemon-reload && systemctl enable --now opspulse-agent
+#
+# Der Agent läuft als root mit Gruppe `opspulse`. Dadurch gehört das
+# RuntimeDirectory root:opspulse (Modus 0750), und Mitglieder der Gruppe
+# (der Server-Container) erreichen den Socket. Neue Dateien, die der Agent
+# schreibt, setzt er selbst auf root:root.
+
+[Unit]
+Description=OpsPulse host agent
+Documentation=https://github.com/MouseWerk/opspulse
+After=dbus.socket systemd-journald.socket
+Wants=dbus.socket
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=root
+Group=opspulse
+ExecStart=/usr/local/bin/opspulse-agent --config /etc/opspulse/agent.toml
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=20s
+
+# --- Socket-Verzeichnis ------------------------------------------------------
+# /run/opspulse/agent.sock; der Agent setzt den Socket selbst auf 0660 root:<socket_group>.
+RuntimeDirectory=opspulse
+RuntimeDirectoryMode=0750
+
+# --- Dateisystem ---------------------------------------------------------------
+# Alles ist nur lesbar, außer den Pfaden unten. Ungetestet im Betrieb: ufw/iptables
+# (/run/xtables.lock) und dnf (/var/log/dnf*.log) brauchen eventuell weitere
+# ReadWritePaths; beim ersten Start `journalctl -u opspulse-agent` prüfen. Ein führendes `-` macht den
+# Pfad optional (der Dienst startet auch, wenn er nicht existiert).
+ProtectSystem=strict
+# Caddyfile (Verzeichnis, wegen atomarem Schreiben per rename) und System-Quadlets.
+ReadWritePaths=-/etc/caddy -/etc/containers/systemd
+# Paketmanager: `dnf check-update` und `apt list` dürfen ihren Cache anlegen, und
+# `refresh_metadata` ruft `apt-get update` bzw. `dnf makecache` auf.
+ReadWritePaths=-/var/cache/dnf -/var/lib/dnf -/var/cache/libdnf5 -/var/lib/libdnf5
+ReadWritePaths=-/var/lib/apt -/var/cache/apt
+# Rootless-Quadlets: Home-Verzeichnisse sind lesbar, aber nicht beschreibbar. Soll der
+# Agent Quadlets eines Benutzers schreiben, den Pfad hier (oder per Drop-in) freigeben:
+#ReadWritePaths=/home/deploy/.config/containers/systemd
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+# /proc bleibt vollständig sichtbar: ListeningPorts ordnet Sockets über
+# /proc/<pid>/fd und /proc/<pid>/cgroup fremden Prozessen zu.
+ProtectProc=default
+ProcSubset=all
+
+# --- Rechte --------------------------------------------------------------------
+NoNewPrivileges=true
+# Warum diese Fähigkeiten:
+#   CAP_DAC_READ_SEARCH, CAP_DAC_OVERRIDE  Drift-Dateien, Caddyfile, Journal und Auth-Logs lesen
+#   CAP_CHOWN, CAP_FOWNER                  Eigentümer und Modus einer ersetzten Datei erhalten
+#   CAP_SETUID, CAP_SETGID                 User-Scope: Dateizugriff mit den Rechten des Benutzers
+#                                          (setfsuid), Quadlet-Generator und systemctl --user
+#   CAP_SYS_PTRACE                         /proc/<pid>/fd fremder Prozesse lesen (ListeningPorts)
+#   CAP_NET_ADMIN, CAP_NET_RAW             firewall-cmd, ufw und nft lesen
+# Alles andere fällt weg: kein Laden von Modulen, kein Mounten, kein Setzen der Uhr.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER CAP_SETUID CAP_SETGID CAP_SYS_PTRACE CAP_NET_ADMIN CAP_NET_RAW
+AmbientCapabilities=
+
+# AF_INET/AF_INET6 nur für die Caddy-Admin-API auf localhost (und iptables-Aufrufe von ufw);
+# AF_UNIX für Agent-Socket, D-Bus und journald; AF_NETLINK für nft und firewalld.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+# MemoryDenyWriteExecute ist bewusst nicht gesetzt: es würde an Kindprozesse
+# vererbt (dnf und ufw sind Python-Programme).
+
+# --- Grenzen ---------------------------------------------------------------------
+MemoryMax=1G
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

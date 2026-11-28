@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Container – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="containers">
+<div class="shell"><main class="main" id="main" tabindex="-1"><div class="page">
+<div class="notice notice-warn ro-only"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div class="body"><strong>Steuerbefehle sind im Agent deaktiviert.</strong> Starten, Stoppen und Neustarten sind gesperrt. Logs und Zustände siehst du weiter live.</div></div>
+<header class="page-head">
+  <div class="titles">
+    <h1>Container</h1>
+    <p class="sub">Podman auf <span class="mono nowrap">ops01</span>, rootful. 9 Container, 8 davon aus Quadlets.</p>
+  </div>
+  <div class="actions"><a class="btn" href="#" data-stub><svg class="i" aria-hidden="true"><use href="#i-file-cog"/></svg>Quadlets</a></div>
+</header>
+
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Nach Zustand filtern">
+    <button class="chip" aria-pressed="true">Alle <span class="n">9</span></button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>Laufen <span class="n">7</span></button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>Zombies <span class="n">1</span></button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-unknown" aria-hidden="true"><use href="#s-unknown"/></svg>Beendet <span class="n">1</span></button>
+  </div>
+  <div class="input-icon grow"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" placeholder="Name, Image oder Port" aria-label="Container suchen"></div>
+</div>
+
+<section class="panel">
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Zustand</th><th>Name</th><th class="c-hide-lg">Image</th><th class="c-hide-xl">Ports</th><th class="num c-hide-md">CPU</th><th class="num c-hide-sm">RAM</th><th class="num">Neustarts</th><th class="c-hide-md">Läuft seit</th><th class="c-hide-lg">24 Stunden</th><th class="c-hide-sm"><span class="sr">Aktionen</span></th></tr></thead>
+    <tbody>
+      <tr data-href="container.html">
+        <td><span class="st st-crit"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>Zombie</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">paperless-worker</a><small>Neustart-Schleife, unhealthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">paperless-ngx:2.13.5</span><small class="mono">sha256:4be1a09c77d2</small></div></td>
+        <td class="mono c-hide-xl subtle">keine</td>
+        <td class="num c-hide-md"><div class="cellbar">61&nbsp;%<div class="meter warn"><i style="width:61%"></i></div></div></td>
+        <td class="num c-hide-sm">412 MiB</td><td class="num"><span class="st st-crit"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>37</span></td>
+        <td class="c-hide-md nowrap">38 Sek.</td>
+        <td class="c-hide-lg"><span data-p="ooooooooooooooooooooowcccc" aria-label="Seit etwa 1 Stunde gestört"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="paperless-worker neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="paperless-worker stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">nextcloud</a><small>healthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">nextcloud:30.0.2-apache</span><small class="mono">sha256:9f2c41d0b7e3</small></div></td>
+        <td class="mono c-hide-xl">127.0.0.1:8080→80</td>
+        <td class="num c-hide-md"><div class="cellbar">8&nbsp;%<div class="meter"><i style="width:8%"></i></div></div></td>
+        <td class="num c-hide-sm">1,4 GiB</td><td class="num">0</td><td class="c-hide-md nowrap">12 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooooooooooooooooooooooo" aria-label="Ohne Störung"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="nextcloud neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="nextcloud stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">postgres</a><small>healthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">postgres:16.6-alpine</span><small class="mono">sha256:1d05ee7a3c90</small></div></td>
+        <td class="mono c-hide-xl">127.0.0.1:5432→5432</td>
+        <td class="num c-hide-md"><div class="cellbar">3&nbsp;%<div class="meter"><i style="width:3%"></i></div></div></td>
+        <td class="num c-hide-sm">2,1 GiB</td><td class="num">0</td><td class="c-hide-md nowrap">41 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooooooooooooooooooooooo" aria-label="Ohne Störung"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="postgres neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="postgres stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">caddy</a><small>kein Health-Check</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">caddy:2.8.4</span><small class="mono">sha256:c3d9a4f01b55</small></div></td>
+        <td class="mono c-hide-xl">0.0.0.0:80→80, 0.0.0.0:443→443</td>
+        <td class="num c-hide-md"><div class="cellbar">1&nbsp;%<div class="meter"><i style="width:1%"></i></div></div></td>
+        <td class="num c-hide-sm">48 MiB</td><td class="num">0</td><td class="c-hide-md nowrap">41 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooooooooooooooooooooooo" aria-label="Ohne Störung"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="caddy neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="caddy stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">nextcloud-redis</a><small>healthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">redis:7.4-alpine</span><small class="mono">sha256:77a0b2e4d6f1</small></div></td>
+        <td class="mono c-hide-xl subtle">keine</td>
+        <td class="num c-hide-md"><div class="cellbar">1&nbsp;%<div class="meter"><i style="width:1%"></i></div></div></td>
+        <td class="num c-hide-sm">22 MiB</td><td class="num">0</td><td class="c-hide-md nowrap">12 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooooooooooooooooooooooo" aria-label="Ohne Störung"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="nextcloud-redis neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="nextcloud-redis stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">paperless</a><small>healthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">paperless-ngx:2.13.5</span><small class="mono">sha256:4be1a09c77d2</small></div></td>
+        <td class="mono c-hide-xl">127.0.0.1:8010→8000</td>
+        <td class="num c-hide-md"><div class="cellbar">4&nbsp;%<div class="meter"><i style="width:4%"></i></div></div></td>
+        <td class="num c-hide-sm">688 MiB</td><td class="num">1</td><td class="c-hide-md nowrap">3 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooooooooooooooooooooooo" aria-label="Ohne Störung"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="paperless neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="paperless stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">vaultwarden</a><small>healthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">vaultwarden:1.32.5</span><small class="mono">sha256:e8f31c22a9b4</small></div></td>
+        <td class="mono c-hide-xl">127.0.0.1:8222→80</td>
+        <td class="num c-hide-md"><div class="cellbar">0&nbsp;%<div class="meter"><i style="width:0%"></i></div></div></td>
+        <td class="num c-hide-sm">61 MiB</td><td class="num">0</td><td class="c-hide-md nowrap">41 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooooooooooooooooooooooo" aria-label="Ohne Störung"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="vaultwarden neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="vaultwarden stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">gitea</a><small>healthy</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">gitea:1.22.4-rootless</span><small class="mono">sha256:0a6d5b8c13ef</small></div></td>
+        <td class="mono c-hide-xl">127.0.0.1:3000→3000, 0.0.0.0:2222→2222</td>
+        <td class="num c-hide-md"><div class="cellbar">2&nbsp;%<div class="meter"><i style="width:2%"></i></div></div></td>
+        <td class="num c-hide-sm">196 MiB</td><td class="num">0</td><td class="c-hide-md nowrap">19 Tagen</td>
+        <td class="c-hide-lg"><span data-p="oooooowooooooooooooooooooo" aria-label="Einmal auffällig vor 18 Stunden"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-restart" aria-label="gitea neu starten…"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button class="btn btn-ghost btn-icon" data-control data-dialog="dlg-stop" aria-label="gitea stoppen…"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button></div></td>
+      </tr>
+      <tr data-href="container.html">
+        <td><span class="st st-unknown"><svg class="sg sg-unknown" aria-hidden="true"><use href="#s-unknown"/></svg>beendet</span></td>
+        <td><div class="two"><a class="name mono" href="container.html">restic-prune</a><small>Exit-Code 0, vor 3 Tagen</small></div></td>
+        <td class="c-hide-lg"><div class="two"><span class="mono nowrap">restic:0.17.3</span><small class="mono">sha256:b51f7e90c2a8</small></div></td>
+        <td class="mono c-hide-xl subtle">keine</td>
+        <td class="num c-hide-md subtle">–</td>
+        <td class="num subtle c-hide-sm">–</td><td class="num">0</td><td class="c-hide-md subtle">–</td>
+        <td class="c-hide-lg"><span data-p="nnnnnnnnnnnnnnnnnnnnnnnnnn" aria-label="Keine Daten, Container läuft nicht"></span></td>
+        <td class="c-hide-sm"><div class="row-actions"><button class="btn btn-ghost btn-icon" data-control data-confirm="restic-prune wird gestartet." aria-label="restic-prune starten"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button></div></td>
+      </tr>
+    </tbody>
+  </table></div>
+</section>
+<p class="subtle" style="margin-top:0.75rem">Als Zombie gilt ein Container, der läuft, aber unhealthy ist oder in den letzten 10 Min. mehr als 3-mal neu gestartet wurde.</p>
+
+<dialog id="dlg-restart" aria-labelledby="dr-t">
+  <div class="dlg-body">
+    <h2 id="dr-t">Container neu starten?</h2>
+    <p>Der Container wird gestoppt und sofort wieder gestartet. Offene Verbindungen brechen ab.</p>
+    <div class="what"><span><span class="subtle">Unit</span> <span class="mono nowrap">paperless-worker.service</span></span><span><span class="subtle">Betroffen</span> keine Proxy-Route</span></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-primary" data-confirm="Neustart ausgelöst. Der Zustand aktualisiert sich live.">Neu starten</button></div>
+</dialog>
+<dialog id="dlg-stop" aria-labelledby="ds-t">
+  <div class="dlg-body">
+    <h2 id="ds-t">Container stoppen?</h2>
+    <p>Der Container bleibt aus, bis ihn jemand wieder startet. Systemd startet ihn nicht von selbst neu.</p>
+    <div class="what"><span><span class="subtle">Unit</span> <span class="mono nowrap">nextcloud.service</span></span><span><span class="subtle">Betroffen</span> 1 Proxy-Route: <span class="mono nowrap">cloud.example.internal</span> antwortet dann mit 502</span></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-danger" data-confirm="Container gestoppt.">Stoppen</button></div>
+</dialog>
+
+</div></main></div>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

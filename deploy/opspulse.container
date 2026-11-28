@@ -1,0 +1,79 @@
+# OpsPulse-Server als rootless Podman-Quadlet.
+#
+# Ablage:  ~/.config/containers/systemd/opspulse.container  (Benutzer, z. B. "opspulse")
+# Start:   systemctl --user daemon-reload && systemctl --user start opspulse
+# Voraus:  deploy/install.sh hat Agent, Gruppe, Linger, Podman-Socket und das
+#          Secret "opspulse-secret-key" eingerichtet.
+#
+# Rootful statt rootless: Datei nach /etc/containers/systemd/ legen, die
+# Podman-Socket-Zeile auf /run/podman/podman.sock ändern und User=0 durch eine
+# eigene UID ersetzen, die in allowed_peer_uids des Agents steht.
+
+[Unit]
+Description=OpsPulse control plane
+Documentation=https://github.com/MouseWerk/opspulse
+Wants=network-online.target podman.socket
+After=network-online.target podman.socket
+
+[Container]
+Image=localhost/opspulse:latest
+ContainerName=opspulse
+AutoUpdate=local
+
+# Nur lokal veröffentlichen; nach außen geht es über Caddy (oder ein VPN-Interface).
+PublishPort=127.0.0.1:7480:7480
+
+# Daten: SQLite und File-Drop. :Z = exklusives SELinux-Label nur für diesen Container.
+Volume=%h/.local/share/opspulse:/data:Z
+
+# Podman-API des Benutzers, nur lesend eingehängt. Der Socket selbst erlaubt
+# trotzdem Schreibaufrufe; Container-Aktionen sperrt OPSPULSE_READ_ONLY.
+Volume=%t/podman/podman.sock:/run/podman/podman.sock:ro
+
+# Agent-Socket des Hosts. Kein :z/:Z: ein Socket-Label lässt sich nicht teilen,
+# ohne den Agent selbst zu beeinflussen. Siehe SecurityLabelDisable unten.
+Volume=/run/opspulse:/run/opspulse
+
+# SELinux: Die Domain container_t darf weder mit dem Podman- noch mit dem
+# Agent-Socket (beide in Host-Domains) per connectto sprechen. Für genau diesen
+# Container wird die Trennung deshalb abgeschaltet; alle anderen Schutzschichten
+# (rootless, ReadOnly, keine Capabilities, NoNewPrivileges) bleiben.
+# Alternative mit Label: eigene Policy mit
+#   allow container_t container_runtime_t:unix_stream_socket connectto;
+#   allow container_t unconfined_service_t:unix_stream_socket connectto;
+SecurityLabelDisable=true
+
+# Gruppe "opspulse" des Hosts in den Container mitnehmen, damit der Socket
+# (0660 root:opspulse) erreichbar ist. Braucht crun.
+GroupAdd=keep-groups
+
+# Container-Root ist bei rootless Podman der unprivilegierte Host-Benutzer.
+User=0
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=ALL
+Tmpfs=/tmp:rw,size=64m,mode=1777
+
+Secret=opspulse-secret-key,type=env,target=OPSPULSE_SECRET_KEY
+Environment=OPSPULSE_LISTEN=0.0.0.0:7480
+Environment=OPSPULSE_PUBLIC_URL=
+# Hinter Caddy mit HTTPS: true. Direkt über HTTP (z. B. VPN): false.
+Environment=OPSPULSE_COOKIE_SECURE=true
+Environment=OPSPULSE_TRUST_PROXY=true
+Environment=OPSPULSE_READ_ONLY=false
+Environment=OPSPULSE_LOG_FORMAT=json
+
+HealthCmd=/usr/local/bin/opspulse-server healthcheck
+HealthInterval=30s
+HealthStartPeriod=20s
+HealthRetries=3
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+ExecStartPre=/usr/bin/mkdir -p %h/.local/share/opspulse
+
+[Install]
+WantedBy=default.target

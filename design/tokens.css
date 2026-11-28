@@ -1,0 +1,376 @@
+/*
+ * OpsPulse Design-Tokens (Tailwind CSS v4).
+ *
+ * Einbinden im Frontend:
+ *   @import "tailwindcss";
+ *   @import "./tokens.css";
+ *
+ * Aufbau:
+ *   1. Rohwerte je Theme als Custom Properties auf :root (dunkel ist Standard).
+ *   2. `@theme inline` bildet sie auf Tailwind-Namensräume ab (bg-surface, text-muted, ...).
+ *   3. `@theme` enthält alles, was in jedem Theme gleich ist (Schrift, Skala, Radien, Bewegung).
+ *
+ * Regeln (siehe CONCEPT.md und AICodeGuidelines/design/guard-tests.md):
+ *   - Literale Farben stehen nur in dieser Datei.
+ *   - Statusfarben gehen in Symbole, kleinen Text und Füllungen, nie in Rahmen.
+ *   - Der Fokusring ist neutral und kommt immer aus --focus-ring.
+ *   - Die App setzt data-theme="dark" oder "light" auf <html>; „System“ löst sie vor dem
+ *     ersten Zeichnen in einem eigenen Skript auf (kein Inline-Skript, CSP).
+ *
+ * Die Mockups in design/mockup/ nutzen eine daraus erzeugte Kopie (assets/tokens.mockup.css),
+ * in der `@theme` durch `:root` ersetzt ist, damit sie ohne Build im Browser laufen.
+ */
+
+/* ---------------------------------------------------------------------- */
+/* 1. Rohwerte: dunkles Theme (Standard)                                   */
+/* ---------------------------------------------------------------------- */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Flächen, von hinten nach vorn */
+  --bg: #14171c;            /* oklch(20.4% 0.011 261)  App-Hintergrund */
+  --surface: #1a1e24;       /* oklch(23.4% 0.013 258)  Tafeln, Seitenleiste */
+  --surface-2: #20252c;     /* oklch(26.3% 0.015 257)  Tabellenkopf, Eingabefelder */
+  --surface-3: #262c34;     /* oklch(29.1% 0.017 256)  Dialoge, Popover, Menüs */
+  --code-bg: #0f1216;       /* oklch(18.1% 0.010 256)  Logs, Editor, Diff */
+  --bg-hover: #242a32;      /* oklch(28.3% 0.017 256) */
+  --bg-active: #2c333d;     /* oklch(31.9% 0.020 257)  gewählt, aktuell, gedrückt */
+  --scrim: rgb(5 7 10 / 0.62);
+
+  /* Linien */
+  --border: #2c333c;        /* Haarlinie, rein gliedernd */
+  --border-strong: #3d4651; /* Tafelkante auf --surface, Trennlinie im Kopf */
+  --border-control: #6b7684;/* Kante von Eingabefeldern, mind. 3:1 auf allen Flächen */
+
+  /* Text */
+  --text: #e9e7e2;          /* oklch(92.8% 0.007 89)   14,5:1 auf --bg */
+  --text-muted: #b1b5bb;    /* oklch(77.2% 0.010 258)  8,7:1 */
+  --text-subtle: #979ea8;   /* oklch(69.7% 0.017 257)  6,7:1, auf --bg-active noch 4,7:1 */
+
+  /* Akzent: nur Links, Hauptaktion, Live-Anzeige, Auswahl im Editor */
+  --accent: #7cc4e8;        /* oklch(78.6% 0.088 231)  9,3:1 */
+  --accent-strong: #9bd3ef; /* Hover der Hauptaktion */
+  --accent-soft: #1b3140;   /* getönte Fläche */
+  --on-accent: #0c1a22;     /* 9,2:1 auf --accent */
+
+  /* Status. Vordergrund für Symbol und Text, -soft als Füllung dahinter. */
+  --ok: #6fcf8e;            /* oklch(77.9% 0.131 153)  9,4:1 */
+  --ok-soft: #1a3326;
+  --warn: #e8b64c;          /* oklch(80.2% 0.134 83)   9,6:1 */
+  --warn-soft: #3a2f14;
+  --crit: #ff8a8a;          /* oklch(76.1% 0.142 21)   7,9:1 */
+  --crit-soft: #42201f;
+  --unknown: #a3aab4;       /* oklch(73.6% 0.016 257)  7,7:1 */
+  --unknown-soft: #272d35;
+  --paused: #aab1e6;        /* oklch(77.4% 0.076 279)  8,7:1 */
+  --paused-soft: #262a45;
+
+  /* Gefährliche Aktion (gefüllter Knopf) */
+  --danger-fill: #c9353b;   /* weißer Text darauf: 5,2:1 */
+  --danger-fill-hover: #d8484e;
+  --on-danger: #ffffff;
+
+  /* Diff */
+  --diff-add-bg: #17301f;
+  --diff-del-bg: #3a1c1c;
+  --diff-add-mark: #6fcf8e;
+  --diff-del-mark: #ff8a8a;
+
+  /* Syntax (Monaco-Theme „opspulse-dark“ nutzt dieselben Werte) */
+  --syn-comment: #979ea8;
+  --syn-keyword: #aab1e6;
+  --syn-string: #e8b64c;
+  --syn-number: #6fcf8e;
+  --syn-name: #7cc4e8;
+
+  /* Fokus und Schatten */
+  --focus-ring: #d3d6da;    /* neutral, 12,3:1 auf --bg */
+  --shadow-color: rgb(0 0 0 / 0.5);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Helles Theme                                                            */
+/* ---------------------------------------------------------------------- */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --surface-2: #f7f8f9;
+  --surface-3: #ffffff;
+  --code-bg: #f7f8f9;
+  --bg-hover: #e9ebee;
+  --bg-active: #dfe2e6;
+  --scrim: rgb(25 29 35 / 0.38);
+
+  --border: #dcdfe4;
+  --border-strong: #c3c8cf;
+  --border-control: #7b8591;
+
+  --text: #191d23;          /* 15,2:1 auf --bg */
+  --text-muted: #4a525d;    /* 7,1:1 */
+  --text-subtle: #59626e;   /* 5,6:1, auf --bg-active 4,8:1 */
+
+  --accent: #0b648f;        /* 5,9:1 */
+  --accent-strong: #084f72;
+  --accent-soft: #dcedf6;
+  --on-accent: #ffffff;     /* 6,5:1 */
+
+  --ok: #17703b;            /* 5,5:1 */
+  --ok-soft: #dff2e6;
+  --warn: #855600;          /* 5,7:1 */
+  --warn-soft: #f8ecd0;
+  --crit: #b3261e;          /* 5,9:1 */
+  --crit-soft: #fbe3e1;
+  --unknown: #59626e;       /* 5,6:1 */
+  --unknown-soft: #e9ebee;
+  --paused: #4f4ca6;        /* 6,5:1 */
+  --paused-soft: #e6e5f7;
+
+  --danger-fill: #b3261e;   /* weißer Text: 6,5:1 */
+  --danger-fill-hover: #9a1f18;
+  --on-danger: #ffffff;
+
+  --diff-add-bg: #dff2e6;
+  --diff-del-bg: #fbe3e1;
+  --diff-add-mark: #17703b;
+  --diff-del-mark: #b3261e;
+
+  --syn-comment: #59626e;
+  --syn-keyword: #4f4ca6;
+  --syn-string: #855600;
+  --syn-number: #17703b;
+  --syn-name: #0b648f;
+
+  --focus-ring: #4a525d;
+  --shadow-color: rgb(25 29 35 / 0.18);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Hoher Kontrast: folgt der Systemeinstellung, in beiden Themes           */
+/* ---------------------------------------------------------------------- */
+
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme="dark"] {
+    --bg: #0b0d10;
+    --surface: #111418;
+    --text: #ffffff;
+    --text-muted: #d5d8dc;
+    --text-subtle: #c0c5cc;
+    --border: #5a6470;
+    --border-strong: #7f8a97;
+    --border-control: #aab2bd;
+    --focus-ring: #ffffff;
+  }
+  :root[data-theme="light"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --text: #000000;
+    --text-muted: #2a3038;
+    --text-subtle: #3a424c;
+    --border: #7b8591;
+    --border-strong: #59626e;
+    --border-control: #2a3038;
+    --focus-ring: #000000;
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* 2. Abbildung auf Tailwind-Farbnamen                                     */
+/* ---------------------------------------------------------------------- */
+
+@theme inline {
+  /* Tailwinds Standardpalette abschalten: nur diese Namen sind erlaubt. */
+  --color-*: initial;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-code: var(--code-bg);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+  --color-scrim: var(--scrim);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
+
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-crit: var(--crit);
+  --color-crit-soft: var(--crit-soft);
+  --color-unknown: var(--unknown);
+  --color-unknown-soft: var(--unknown-soft);
+  --color-paused: var(--paused);
+  --color-paused-soft: var(--paused-soft);
+
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-hover: var(--danger-fill-hover);
+  --color-on-danger: var(--on-danger);
+
+  --color-diff-add: var(--diff-add-bg);
+  --color-diff-del: var(--diff-del-bg);
+
+  --color-focus: var(--focus-ring);
+
+  /* Schatten nur für Ebenen, die über der Seite liegen. */
+  --shadow-*: initial;
+  --shadow-overlay: 0 12px 32px -8px var(--shadow-color), 0 2px 6px -2px var(--shadow-color);
+}
+
+/* ---------------------------------------------------------------------- */
+/* 3. Themenunabhängige Tokens                                             */
+/* ---------------------------------------------------------------------- */
+
+@theme {
+  /* Schrift. Beide Familien: SIL Open Font License 1.1, als WOFF2 im Bundle. */
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+
+  /* Skala (rem auf 16 px; unter 768 px steht die Wurzel auf 106,25 %). */
+  --text-*: initial;
+  --text-xs: 0.75rem;      /* 12 px  Statuszeile, Tabellenkopf, Meta */
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;    /* 13 px  Tabellen, Logs, Code */
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;   /* 14 px  Fließtext der Oberfläche */
+  --text-base--line-height: 1.25rem;
+  --text-md: 1rem;         /* 16 px  Tafelüberschrift, Dialogtitel */
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.25rem;      /* 20 px  Seitentitel */
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5rem;       /* 24 px  Seitentitel Übersicht, Login */
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;        /* 32 px  einzelne Messwerte */
+  --text-2xl--line-height: 2.5rem;
+
+  --font-weight-*: initial;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-strong: 650;
+
+  --tracking-*: initial;
+  --tracking-normal: 0;
+  --tracking-tight: -0.01em; /* nur ab --text-lg */
+
+  /* Abstände: 4-px-Raster. Tailwind leitet p-1 … p-16 daraus ab. */
+  --spacing: 0.25rem;
+
+  /* Radien nach Rang, nicht überall derselbe. */
+  --radius-*: initial;
+  --radius-xs: 2px;   /* Pulsband-Segmente, Tastenkürzel */
+  --radius-sm: 4px;   /* Knöpfe, Eingabefelder, Statusmarken */
+  --radius-md: 6px;   /* Tafeln, Menüs */
+  --radius-lg: 10px;  /* Dialoge, Blätter von unten */
+  --radius-full: 999px; /* nur Schalter und Punkt der Live-Anzeige */
+
+  /* Umbruchpunkte des Fensters: steuern nur den Rahmen der App. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 30rem;    /* 480  großes Telefon */
+  --breakpoint-md: 48rem;    /* 768  Symbolleiste statt Tab-Leiste */
+  --breakpoint-xl: 80rem;    /* 1280 volle Seitenleiste, volle Statuszeile */
+
+  /* Breiten des Inhaltsbereichs (<main> ist ein Container): steuern Spalten und Tabellen.
+     Nutzung: @sm:table-cell, @md:grid-cols-12, @split:grid-cols-[1fr_24rem] ... */
+  --container-*: initial;
+  --container-sm: 40rem;     /* 640  darunter Telefon-Darstellung der Tabellen */
+  --container-md: 50rem;     /* 800  darunter einspaltig */
+  --container-split: 72rem;  /* 1152 ab hier Liste und Detail nebeneinander */
+  --container-lg: 75rem;     /* 1200 darunter weichen Image und Pulsband */
+  --container-xl: 93.75rem;  /* 1500 darunter weichen Ports */
+
+  /* Bewegung */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-*: initial;
+  --animate-live-settle: live-settle 0.9s var(--ease-in-out) 3;
+  --animate-row-flash: row-flash 0.8s var(--ease-out) 1;
+
+  @keyframes live-settle {
+    50% { opacity: 0.35; }
+  }
+  @keyframes row-flash {
+    from { background-color: var(--bg-active); }
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Werte ohne Tailwind-Namensraum                                          */
+/* ---------------------------------------------------------------------- */
+
+:root {
+  /* Dauer */
+  --dur-fast: 100ms;   /* Hover, Druck */
+  --dur-base: 160ms;   /* Menü, Popover, Tab-Wechsel */
+  --dur-slow: 220ms;   /* Dialog, Seitenfach */
+
+  /* Ebenen */
+  --z-sticky: 10;      /* Tabellenkopf, Seitenkopf */
+  --z-shell: 20;       /* Seitenleiste, Statuszeile, Tab-Leiste */
+  --z-drawer: 30;      /* Seitenfach */
+  --z-dialog: 40;
+  --z-palette: 50;
+  --z-toast: 60;
+
+  /* Maße des Rahmens */
+  --shell-nav-w: 14.5rem;      /* 232 px */
+  --shell-rail-w: 3.5rem;      /* 56 px */
+  --shell-status-h: 1.75rem;   /* 28 px */
+  --shell-tabbar-h: 3.5rem;    /* 56 px, mobil */
+  --page-max-w: 90rem;         /* 1440 px */
+  --page-gutter: 1.5rem;       /* mobil 1rem */
+  --row-h: 2.25rem;            /* 36 px Tabellenzeile */
+  --row-h-touch: 3rem;         /* 48 px mobil */
+  --control-h: 2rem;           /* 32 px Knopf, Feld */
+  --control-h-touch: 2.75rem;  /* 44 px mobil */
+  --drawer-w: 30rem;           /* 480 px */
+
+  /* Fokusring */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Pulsband */
+  --pulse-h: 1.25rem;     /* 20 px */
+  --pulse-w: 0.25rem;     /* 4 px je Segment */
+  --pulse-gap: 2px;
+  --pulse-h-ok: 35%;
+  --pulse-h-warn: 68%;
+  --pulse-h-crit: 100%;
+  --pulse-h-none: 2px;
+}
+
+@media (max-width: 47.99rem) {
+  :root {
+    font-size: 106.25%;
+    --page-gutter: 1rem;
+    --row-h: var(--row-h-touch);
+    --control-h: var(--control-h-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --animate-live-settle: none;
+    --animate-row-flash: none;
+  }
+}

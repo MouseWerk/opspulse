@@ -80,6 +80,15 @@ pub struct HostInfo {
     pub boot_time: DateTime<Utc>,
     pub uptime_secs: u64,
     pub capabilities: HostCapabilities,
+    /// Verändernde Anfragen sind im Agent freigeschaltet (`allow_mutations`).
+    #[serde(default)]
+    pub mutations_allowed: bool,
+    /// Glob-Muster der Units, die gesteuert werden dürfen.
+    #[serde(default)]
+    pub unit_allowlist: Vec<String>,
+    /// Benutzer mit freigegebenem User-Scope (rootless Quadlets und Units).
+    #[serde(default)]
+    pub quadlet_users: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

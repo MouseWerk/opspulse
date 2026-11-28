@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heartbeats – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="heartbeats">
+<div class="shell"><main class="main" id="main" tabindex="-1"><div class="page">
+<header class="page-head">
+  <div class="titles">
+    <h1>Heartbeats</h1>
+    <p class="sub">Jeder Cronjob meldet sich nach dem Lauf per HTTP. Bleibt die Meldung aus, schlägt OpsPulse Alarm.</p>
+  </div>
+  <div class="actions"><button class="btn btn-primary" data-stub><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Heartbeat anlegen…</button></div>
+</header>
+
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Nach Zustand filtern">
+    <button class="chip" aria-pressed="true">Alle <span class="n">8</span></button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>Gestört <span class="n">2</span></button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>Verspätet <span class="n">1</span></button>
+    <button class="chip" aria-pressed="false"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>Pünktlich <span class="n">3</span></button>
+    <button class="chip c-hide-sm" aria-pressed="false"><svg class="sg sg-paused" aria-hidden="true"><use href="#s-paused"/></svg>Pausiert <span class="n">1</span></button>
+  </div>
+  <span class="grow"></span>
+  <span class="pulse-legend c-hide-sm" aria-hidden="true"><span><span data-p="o"></span>Erfolg</span><span><span data-p="w"></span>verspätet</span><span><span data-p="c"></span>Fehler oder ausgeblieben</span><span><span data-p="p"></span>pausiert</span></span>
+</div>
+
+<div class="split">
+  <section class="panel">
+    <div class="tbl-wrap"><table class="tbl" data-select-group="hb">
+      <thead><tr><th>Zustand</th><th>Name</th><th class="c-hide-xl">Letzte Meldung</th><th class="c-hide-sm">Fällig</th><th class="c-hide-md">Letzte 30 Läufe</th></tr></thead>
+      <tbody>
+        <tr data-select="restic" aria-selected="true" tabindex="0">
+          <td><span class="st st-crit"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>ausgeblieben</span></td>
+          <td><div class="two"><span class="name">Backup Nextcloud (restic)</span><small class="c-hide-sm">täglich, Karenz 30 Min.</small><small class="mob-only">Überfällig seit 11 Std.</small></div></td>
+          <td class="c-hide-xl nowrap">gestern, 03:12</td>
+          <td class="c-hide-sm"><span class="st st-crit nowrap">seit 11 Std.</span></td>
+          <td class="c-hide-md"><span data-p="oooooooooooooowooooooooooooooc" aria-label="29 Läufe erfolgreich, einer davon verspätet, der letzte ausgeblieben"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-crit"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg>fehlgeschlagen</span></td>
+          <td><div class="two"><span class="name">Paperless-Export</span><small class="c-hide-sm">täglich, Karenz 1 Std.</small><small class="mob-only">Fällig: morgen, 04:00</small></div></td>
+          <td class="c-hide-xl nowrap">heute, 04:00, Exit-Code 2</td>
+          <td class="c-hide-sm nowrap">morgen, 04:00</td>
+          <td class="c-hide-md"><span data-p="ooooooooooooooooooooooooooooc" aria-label="Letzter Lauf fehlgeschlagen"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>verspätet</span></td>
+          <td><div class="two"><span class="name">Zertifikats-Sync zur Firewall</span><small class="c-hide-sm">stündlich, Karenz 10 Min.</small><small class="mob-only">Überfällig seit 6 Min.</small></div></td>
+          <td class="c-hide-xl nowrap">heute, 13:26</td>
+          <td class="c-hide-sm"><span class="nowrap">seit 6 Min.</span></td>
+          <td class="c-hide-md"><span data-p="oooooooowoooooooooooooooooooow" aria-label="Zwei Läufe verspätet"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>pünktlich</span></td>
+          <td><div class="two"><span class="name">Postgres-Dump</span><small class="c-hide-sm">alle 6 Std., Karenz 15 Min.</small><small class="mob-only">Fällig: in 3 Std. 28 Min.</small></div></td>
+          <td class="c-hide-xl nowrap">heute, 12:00, 48 Sek.</td>
+          <td class="c-hide-sm nowrap">in 3 Std. 28 Min.</td>
+          <td class="c-hide-md"><span data-p="oooooooooooooooooooooooooooooo" aria-label="30 Läufe erfolgreich"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>pünktlich</span></td>
+          <td><div class="two"><span class="name">Gitea-Backup</span><small class="c-hide-sm">täglich, Karenz 30 Min.</small><small class="mob-only">Fällig: morgen, 02:30</small></div></td>
+          <td class="c-hide-xl nowrap">heute, 02:30, 3 Min. 12 Sek.</td>
+          <td class="c-hide-sm nowrap">morgen, 02:30</td>
+          <td class="c-hide-md"><span data-p="oooooooooooooooooooooooooooooo" aria-label="30 Läufe erfolgreich"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>pünktlich</span></td>
+          <td><div class="two"><span class="name">Logrotate-Prüfung</span><small class="c-hide-sm">täglich, Karenz 2 Std.</small><small class="mob-only">Fällig: morgen, 06:25</small></div></td>
+          <td class="c-hide-xl nowrap">heute, 06:25</td>
+          <td class="c-hide-sm nowrap">morgen, 06:25</td>
+          <td class="c-hide-md"><span data-p="oooooooooooooooooooocooooooooo" aria-label="Ein Lauf fehlgeschlagen vor 10 Tagen"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-paused"><svg class="sg sg-paused" aria-hidden="true"><use href="#s-paused"/></svg>pausiert</span></td>
+          <td><div class="two"><span class="name">Offsite-Sync (rclone)</span><small class="c-hide-sm">täglich, Karenz 1 Std.</small><small class="mob-only">Pausiert seit 24.11.</small></div></td>
+          <td class="c-hide-xl nowrap">24.11., 05:10</td>
+          <td class="c-hide-sm subtle nowrap">pausiert seit 24.11.</td>
+          <td class="c-hide-md"><span data-p="ooooooooooooooooooooooooooopppp" aria-label="Seit 4 Tagen pausiert"></span></td>
+        </tr>
+        <tr data-select="x" aria-selected="false" tabindex="0" data-stub>
+          <td><span class="st st-new"><svg class="sg sg-new" aria-hidden="true"><use href="#s-new"/></svg>neu</span></td>
+          <td><div class="two"><span class="name">Monatsabschluss-Report</span><small class="c-hide-sm">monatlich, Karenz 6 Std.</small><small class="mob-only">Wartet auf erste Meldung</small></div></td>
+          <td class="c-hide-xl nowrap subtle">noch keine</td>
+          <td class="c-hide-sm subtle nowrap">wartet auf erste Meldung</td>
+          <td class="c-hide-md"><span data-p="n" aria-label="Noch keine Läufe"></span></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <aside class="panel detail" aria-labelledby="h-hb">
+    <div class="panel-head"><h2 id="h-hb">Backup Nextcloud (restic)</h2>
+      <button class="btn btn-icon btn-ghost" data-stub aria-label="Bearbeiten…" title="Bearbeiten…"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button></div>
+    <div class="panel-body stack">
+      <div class="notice notice-crit" style="margin:0"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg><div class="body"><strong>Seit 11 Stunden überfällig.</strong> Erwartet um 03:30, die Karenz endete um 04:00. Der Job hat um 03:00 den Start gemeldet, aber kein Ende.</div></div>
+      <div class="field"><span class="label">Ping-Adresse</span>
+        <div class="copyline"><code>https://ops01.example.internal/ping/3f9c2a7e-51d4-4b8a-9e06-c2d7a1f08b34</code><button class="btn btn-icon btn-ghost" data-copy aria-label="Adresse kopieren"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+        <span class="hint">Hänge <code>/start</code> an, wenn der Job beginnt, und <code>/fail</code> oder den Exit-Code, wenn er scheitert.</span>
+      </div>
+      <dl class="kv">
+        <dt>Takt</dt><dd>alle 24 Std., Karenz 30 Min.</dd>
+        <dt>Schlagworte</dt><dd><span class="tag">backup</span> <span class="tag">nachts</span></dd>
+        <dt>Höchstdauer</dt><dd>2 Std., danach gilt der Lauf als hängend</dd>
+        <dt>Letzter Erfolg</dt><dd>gestern, 03:12, Dauer 11 Min. 48 Sek.</dd>
+        <dt>Alert</dt><dd>an „Bereitschaft (Matrix)“ um 04:00, zugestellt</dd>
+      </dl>
+      <div>
+        <h3 class="label" style="margin-bottom:0.375rem">Meldungen</h3>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Zeit</th><th>Art</th><th class="num c-hide-sm">Dauer</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">heute 03:00:04</td><td><span class="st st-unknown"><svg class="sg sg-new" aria-hidden="true"><use href="#s-new"/></svg>Start</span></td><td class="num c-hide-sm subtle">–</td></tr>
+            <tr><td class="mono">gestern 03:12:01</td><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>Erfolg</span></td><td class="num c-hide-sm">11:48</td></tr>
+            <tr><td class="mono">gestern 03:00:13</td><td><span class="st st-unknown"><svg class="sg sg-new" aria-hidden="true"><use href="#s-new"/></svg>Start</span></td><td class="num c-hide-sm subtle">–</td></tr>
+            <tr><td class="mono">26.11. 03:11:20</td><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>Erfolg</span></td><td class="num c-hide-sm">11:02</td></tr>
+            <tr><td class="mono">13.11. 03:52:40</td><td><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>Erfolg, verspätet</span></td><td class="num c-hide-sm">52:31</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="actions"><button class="btn" data-confirm="Pausiert. Solange er pausiert ist, löst dieser Heartbeat keinen Alert aus."><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>Pausieren</button><button class="btn btn-ghost" data-dialog="dlg-del"><svg class="i" aria-hidden="true"><use href="#i-trash-2"/></svg>Löschen…</button></div>
+    </div>
+  </aside>
+</div>
+
+<dialog id="dlg-del" aria-labelledby="dd-t">
+  <div class="dlg-body">
+    <h2 id="dd-t">Heartbeat „Backup Nextcloud (restic)“ löschen?</h2>
+    <p>Die Ping-Adresse wird ungültig und der Verlauf mit 412 Meldungen wird gelöscht. Das lässt sich nicht rückgängig machen.</p>
+    <div class="field"><label for="del-n">Tippe zur Bestätigung den Namen des Heartbeats</label><input class="input" id="del-n" placeholder="Backup Nextcloud (restic)"></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-danger" data-confirm="Im Mockup wird nichts gelöscht.">Endgültig löschen</button></div>
+</dialog>
+
+</div></main></div>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

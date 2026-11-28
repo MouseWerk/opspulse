@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nextcloud – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="containers">
+<div class="shell"><main class="main" id="main" tabindex="-1"><div class="page">
+<header class="page-head">
+  <div class="titles">
+    <p class="crumbs"><a href="containers.html">Container</a><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg><span>nextcloud</span></p>
+    <h1><span class="mono">nextcloud</span> <span class="st st-ok" style="font-size:var(--text-base);font-weight:var(--font-weight-regular)"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>läuft, healthy</span></h1>
+    <p class="sub">Läuft seit 12 Tagen, 0 Neustarts. Quadlet <span class="mono">nextcloud.container</span>.</p>
+  </div>
+  <div class="actions">
+    <button class="btn" data-control data-dialog="dlg-restart"><svg class="i" aria-hidden="true"><use href="#i-rotate-cw"/></svg>Neu starten…</button>
+    <button class="btn" data-control data-dialog="dlg-stop"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg>Stoppen…</button>
+  </div>
+</header>
+<div class="notice notice-warn ro-only"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div class="body"><strong>Steuerbefehle sind im Agent deaktiviert.</strong> Neustart und Stopp sind gesperrt, das Quadlet öffnet sich nur zum Lesen.</div></div>
+
+<div class="tabs" role="tablist" aria-label="Ansichten von nextcloud">
+  <button class="tab" role="tab" id="tab-logs" aria-controls="p-logs" aria-selected="true">Logs</button>
+  <button class="tab" role="tab" id="tab-quadlet" aria-controls="p-quadlet" aria-selected="false" tabindex="-1">Quadlet</button>
+  <button class="tab" role="tab" id="tab-events" aria-controls="p-events" aria-selected="false" tabindex="-1">Verlauf <span class="n">4</span></button>
+</div>
+
+<div class="grid">
+  <div class="col-8 stack">
+    <section id="p-logs" role="tabpanel" aria-labelledby="tab-logs">
+      <div class="stream">
+        <div class="stream-bar">
+          <span class="stream-state" id="stream-state" aria-live="polite"><i class="live-dot"></i><span>Live, folgt dem Ende</span></span>
+          <div class="input-icon grow"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg><input class="input" type="search" placeholder="Zeilen filtern" aria-label="Zeilen filtern"></div>
+          <select class="select" style="width:auto" aria-label="Mindeststufe"><option>Alle Stufen</option><option>ab Warnung</option><option>nur Fehler</option></select>
+          <button class="btn" id="stream-pause" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg>Anhalten</button>
+          <button class="btn btn-icon c-hide-sm" id="stream-wrap" aria-pressed="true" aria-label="Lange Zeilen umbrechen" title="Lange Zeilen umbrechen"><svg class="i" aria-hidden="true"><use href="#i-wrap-text"/></svg></button>
+          <button class="btn btn-icon c-hide-sm" data-stub aria-label="Fenster als Datei laden" title="Fenster als Datei laden"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+        </div>
+        <div class="stream-body">
+          <div class="log" id="log" role="log" aria-label="Logs von nextcloud" tabindex="0">
+            <div class="log-day">Heute, 28.11.2026</div>
+            <div class="log-line"><time>14:31:02<span class="ms">.114</span></time><span></span><span class="msg">GET /status.php 200 11ms "curl/8.9.1" (Health-Check)</span></div>
+            <div class="log-line"><time>14:31:09<span class="ms">.530</span></time><span></span><span class="msg">PROPFIND /remote.php/dav/files/mkeller/ 207 42ms "Mozilla/5.0 (Linux) mirall/3.14.3"</span></div>
+            <div class="log-line"><time>14:31:14<span class="ms">.871</span></time><span></span><span class="msg">PUT /remote.php/dav/uploads/mkeller/web-file-upload-8815/1 201 310ms</span></div>
+            <div class="log-line lv-warn"><time>14:31:15<span class="ms">.002</span></time><svg class="lv sg sg-warn" role="img" aria-label="Warnung"><use href="#s-warn"/></svg><span class="msg">Memcache \OC\Memcache\Redis: Antwort nach 812ms, Schwelle 500ms</span></div>
+            <div class="log-line"><time>14:31:21<span class="ms">.440</span></time><span></span><span class="msg">MOVE /remote.php/dav/uploads/mkeller/web-file-upload-8815/.file 201 95ms</span></div>
+            <div class="log-gap" role="note"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span>214 Zeilen fehlen hier. Der Agent kam mit dem Schreiben nicht nach. <a href="#" data-stub>Lücke aus dem Journal nachladen</a></span></div>
+            <div class="log-line"><time>14:31:48<span class="ms">.209</span></time><span></span><span class="msg">cron.php: 9 Hintergrundaufträge ausgeführt in 1.4s</span></div>
+            <div class="log-line lv-err"><time>14:31:52<span class="ms">.667</span></time><svg class="lv sg sg-crit" role="img" aria-label="Fehler"><use href="#s-crit"/></svg><span class="msg">OCP\Files\NotFoundException: /mkeller/files/Archiv/2019/Scan_0042.pdf in lib/private/Files/Node/Root.php:211</span></div>
+            <div class="log-line"><time>14:31:58<span class="ms">.031</span></time><span></span><span class="msg">GET /ocs/v2.php/apps/notifications/api/v2/notifications 304 18ms</span></div>
+            <div class="log-line lv-debug"><time>14:32:01<span class="ms">.560</span></time><span></span><span class="msg">apache2: AH00094: Command line: 'apache2 -D FOREGROUND'</span></div>
+            <div class="log-line"><time>14:32:02<span class="ms">.118</span></time><span></span><span class="msg">GET /status.php 200 9ms "curl/8.9.1" (Health-Check)</span></div>
+          </div>
+          <button class="btn stream-jump" id="stream-jump" hidden><svg class="i" aria-hidden="true"><use href="#i-arrow-down-to-line"/></svg>Zum Ende und folgen</button>
+        </div>
+        <div class="stream-foot"><span id="stream-count">11 Zeilen im Fenster</span><span>Fenster hält höchstens 5.000 Zeilen</span><span class="c-hide-sm">Quelle: Journal von nextcloud.service</span></div>
+      </div>
+    </section>
+
+    <section id="p-quadlet" role="tabpanel" aria-labelledby="tab-quadlet" hidden>
+      <div class="editor">
+        <div class="editor-bar">
+          <span class="file"><svg class="i" aria-hidden="true"><use href="#i-file-cog"/></svg><span class="mono">/etc/containers/systemd/nextcloud.container</span></span>
+          <span class="tag rw-only">unverändert</span><span class="tag tag-warn ro-only">nur lesend</span>
+          <button class="btn" data-control data-stub>Speichern…</button>
+        </div>
+<pre class="code mono" aria-label="Quadlet nextcloud.container"><span><span class="t-k">[Unit]</span></span><span><span class="t-h">Description</span>=Nextcloud</span><span><span class="t-h">Requires</span>=postgres.service nextcloud-redis.service</span><span><span class="t-h">After</span>=postgres.service nextcloud-redis.service</span><span> </span><span><span class="t-k">[Container]</span></span><span><span class="t-h">Image</span>=<span class="t-s">docker.io/library/nextcloud:30.0.2-apache</span></span><span><span class="t-h">ContainerName</span>=nextcloud</span><span><span class="t-h">PublishPort</span>=<span class="t-n">127.0.0.1:8080:80</span></span><span><span class="t-h">Volume</span>=<span class="t-s">/srv/nextcloud/html:/var/www/html:Z</span></span><span><span class="t-h">Network</span>=internal.network</span><span><span class="t-h">HealthCmd</span>=curl -fsS http://localhost/status.php</span><span><span class="t-h">HealthInterval</span>=<span class="t-n">30s</span></span><span><span class="t-h">AutoUpdate</span>=registry</span><span> </span><span><span class="t-k">[Service]</span></span><span><span class="t-h">Restart</span>=on-failure</span><span> </span><span><span class="t-k">[Install]</span></span><span><span class="t-h">WantedBy</span>=multi-user.target</span></pre>
+        <div class="check-out"><span class="subtle">Beim Speichern prüft der Agent die Datei mit dem Quadlet-Generator und lädt systemd neu. Der Container startet dadurch nicht neu.</span></div>
+      </div>
+    </section>
+
+    <section id="p-events" role="tabpanel" aria-labelledby="tab-events" hidden>
+      <div class="panel"><div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>Zeit</th><th>Ereignis</th><th>Durch</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">16.11., 09:02:11</td><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>gestartet, healthy nach 14 Sek.</span></td><td>m.keller</td></tr>
+          <tr><td class="mono">16.11., 09:01:58</td><td><span class="st st-unknown"><svg class="sg sg-unknown" aria-hidden="true"><use href="#s-unknown"/></svg>gestoppt, Exit-Code 0</span></td><td>m.keller</td></tr>
+          <tr><td class="mono">16.11., 09:01:40</td><td>Quadlet geändert: Image 30.0.1 auf 30.0.2</td><td>m.keller</td></tr>
+          <tr><td class="mono">02.11., 03:14:07</td><td><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>unhealthy für 2 Min., von selbst erholt</span></td><td class="subtle">System</td></tr>
+        </tbody>
+      </table></div></div>
+    </section>
+  </div>
+
+  <aside class="col-4 stack" aria-label="Eckdaten">
+    <section class="panel">
+      <div class="panel-head"><h2>Auslastung</h2><span class="subtle">letzte Stunde</span></div>
+      <div class="panel-body duo">
+        <div><div class="label">CPU</div><div class="big">8&nbsp;<small>%</small></div><svg data-v="4,5,4,6,9,14,22,12,7,5,6,4,5,8,11,9,6,5,7,9,8,6,7,8" data-max="50" aria-label="CPU-Verlauf"></svg></div>
+        <div><div class="label">RAM</div><div class="big">1,4&nbsp;<small>GiB</small></div><svg data-v="58,58,59,60,60,61,63,64,64,65,65,66,66,67,67,68,68,68,69,69,70,70,70,70" aria-label="RAM-Verlauf"></svg></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Eckdaten</h2></div>
+      <div class="panel-body">
+        <dl class="kv">
+          <dt>Image</dt><dd class="mono">docker.io/library/nextcloud:30.0.2-apache</dd>
+          <dt>Digest</dt><dd><span class="hash">sha256:9f2c41d0b7e3a5c8d1f06b2e94a7730c5d8e1b6f4a29c07e3d5b8f1a6c4e9d27</span></dd>
+          <dt>Ports</dt><dd class="mono">127.0.0.1:8080 → 80/tcp</dd>
+          <dt>Route</dt><dd><a href="caddy.html" class="mono">cloud.example.internal</a></dd>
+          <dt>Health</dt><dd><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>healthy</span> <span class="subtle">alle 30 Sek.</span></dd>
+          <dt>Unit</dt><dd class="mono">nextcloud.service</dd>
+          <dt>Gestartet</dt><dd>16.11.2026, 09:02</dd>
+          <dt>Container-ID</dt><dd class="hash">7c1e0f93a2b4</dd>
+        </dl>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<dialog id="dlg-restart" aria-labelledby="dr-t">
+  <div class="dlg-body">
+    <h2 id="dr-t"><span class="mono">nextcloud</span> neu starten?</h2>
+    <p>Der Container wird gestoppt und sofort wieder gestartet. Offene Verbindungen brechen ab, laufende Uploads gehen verloren.</p>
+    <div class="what"><span><span class="subtle">Unit</span> <span class="mono">nextcloud.service</span></span><span><span class="subtle">Betroffen</span> <span class="mono">cloud.example.internal</span> antwortet etwa 15 Sek. lang mit 502</span></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-primary" data-confirm="Neustart ausgelöst. Der Zustand aktualisiert sich live.">Neu starten</button></div>
+</dialog>
+<dialog id="dlg-stop" aria-labelledby="ds-t">
+  <div class="dlg-body">
+    <h2 id="ds-t"><span class="mono">nextcloud</span> stoppen?</h2>
+    <p>Der Container bleibt aus, bis ihn jemand wieder startet. Systemd startet ihn nicht von selbst neu.</p>
+    <div class="what"><span><span class="subtle">Unit</span> <span class="mono">nextcloud.service</span></span><span><span class="subtle">Betroffen</span> <span class="mono">cloud.example.internal</span> antwortet dann mit 502</span></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-danger" data-confirm="Container gestoppt.">Stoppen</button></div>
+</dialog>
+
+</div></main></div>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

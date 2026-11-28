@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxy – OpsPulse</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="caddy">
+<div class="shell"><main class="main" id="main" tabindex="-1"><div class="page">
+<header class="page-head">
+  <div class="titles">
+    <h1>Proxy</h1>
+    <p class="sub"><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>Caddy 2.8.4 läuft</span>, Admin-API erreichbar. Aktiv ist Version 42 von heute 11:02.</p>
+  </div>
+</header>
+<div class="notice notice-warn ro-only"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><div class="body"><strong>Steuerbefehle sind im Agent deaktiviert.</strong> Du kannst die Caddyfile lesen, prüfen und Versionen vergleichen. Anwenden und Zurücksetzen sind gesperrt.</div></div>
+
+<div class="notice mob-only"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div class="body">Auf dem Telefon kannst du die Caddyfile lesen, Versionen vergleichen und zurücksetzen. Zum Bearbeiten brauchst du einen breiteren Bildschirm.</div></div>
+<div class="tabs" role="tablist" aria-label="Bereiche des Proxys">
+  <button class="tab" role="tab" id="tab-file" aria-controls="p-file" aria-selected="true">Caddyfile und Verlauf</button>
+  <button class="tab" role="tab" id="tab-routes" aria-controls="p-routes" aria-selected="false" tabindex="-1">Routen <span class="n">7</span></button>
+  <button class="tab" role="tab" id="tab-certs" aria-controls="p-certs" aria-selected="false" tabindex="-1">Zertifikate <span class="n">6</span></button>
+</div>
+
+<section id="p-file" role="tabpanel" aria-labelledby="tab-file">
+    <div class="grid">
+      <div class="col-8 stack">
+        <div data-detail-of="ver" data-detail="draft">
+          <div class="editor">
+            <div class="editor-bar">
+              <span class="file"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="mono">/etc/caddy/Caddyfile</span><span class="tag tag-accent">Entwurf, 5 Zeilen neu</span></span>
+              <button class="btn c-hide-sm" data-stub>Formatieren</button>
+              <button class="btn desk-only" data-confirm="Prüfung bestanden. 1 Warnung, siehe unter dem Editor.">Prüfen</button>
+              <button class="btn btn-primary desk-only" data-control data-dialog="dlg-apply">Anwenden…</button>
+            </div>
+<pre class="code mono" aria-label="Caddyfile, Entwurf" tabindex="0"><span>{</span><span>	<span class="t-k">email</span> admin@example.internal</span><span>	<span class="t-k">acme_ca</span> <span class="t-s">https://ca.example.internal/acme/acme/directory</span></span><span>}</span><span> </span><span><span class="t-h">cloud.example.internal</span> {</span><span>	<span class="t-k">encode</span> zstd gzip</span><span>	<span class="t-k">reverse_proxy</span> <span class="t-n">127.0.0.1:8080</span></span><span>	<span class="t-k">header</span> Strict-Transport-Security <span class="t-s">"max-age=31536000"</span></span><span>}</span><span> </span><span><span class="t-h">git.example.internal</span> {</span><span>	<span class="t-k">reverse_proxy</span> <span class="t-n">127.0.0.1:3000</span></span><span>}</span><span> </span><span><span class="t-h">vault.example.internal</span> {</span><span>	<span class="t-k">reverse_proxy</span> <span class="t-n">127.0.0.1:8222</span></span><span>}</span><span> </span><span class="chg"><span class="t-h">docs.example.internal</span> {</span><span class="chg">	<span class="t-k">encode</span> zstd gzip</span><span class="chg cur">	<span class="t-k">reverse_proxy</span> <span class="t-n">127.0.0.1:8010</span></span><span class="chg">}</span><span class="chg"> </span><span><span class="t-c"># Statusseite nur aus dem internen Netz</span></span><span><span class="t-h">status.example.internal</span> {</span><span>	<span class="t-k">@intern</span> remote_ip <span class="t-n">10.20.0.0/16</span></span><span>	<span class="t-k">reverse_proxy</span> @intern <span class="t-n">127.0.0.1:3001</span></span><span>	<span class="t-k">respond</span> <span class="t-n">403</span></span><span>}</span></pre>
+            <div class="check-out">
+              <span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>Prüfung bestanden um 14:30:41</span>
+              <span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>1 Warnung: Die Datei ist nicht formatiert (Zeile 21). „Formatieren“ behebt das.</span>
+              <pre class="mono">caddy validate: Valid configuration</pre>
+            </div>
+          </div>
+        </div>
+
+        <div data-detail-of="ver" data-detail="v41" hidden>
+          <div class="diff">
+            <div class="diff-head">
+              <span class="grow"><strong>Version 41</strong> gegen die aktive <strong>Version 42</strong></span>
+              <span class="diff-stat"><span class="a">+1</span><span class="d">−4</span></span>
+              <div class="btn-group c-hide-sm" role="group" aria-label="Darstellung"><button class="btn" aria-pressed="true">Untereinander</button><button class="btn" aria-pressed="false" data-stub>Nebeneinander</button></div>
+              <button class="btn" data-control data-dialog="dlg-rollback"><svg class="i" aria-hidden="true"><use href="#i-undo-2"/></svg>Auf Version 41 zurücksetzen…</button>
+            </div>
+            <div class="diff-body" tabindex="0" aria-label="Unterschiede zwischen Version 42 und 41">
+              <div class="dl hunk"><b></b><b></b><span>@@ Zeile 6: cloud.example.internal</span></div>
+              <div class="dl"><b>6</b><b>6</b><em> </em><span>cloud.example.internal {</span></div>
+              <div class="dl del"><b>7</b><b></b><em aria-label="entfernt">−</em><span>	encode zstd gzip</span></div>
+              <div class="dl add"><b></b><b>7</b><em aria-label="hinzugefügt">+</em><span>	encode gzip</span></div>
+              <div class="dl"><b>8</b><b>8</b><em> </em><span>	reverse_proxy 127.0.0.1:8080</span></div>
+              <div class="dl del"><b>9</b><b></b><em aria-label="entfernt">−</em><span>	header Strict-Transport-Security "max-age=31536000"</span></div>
+              <div class="dl"><b>10</b><b>9</b><em> </em><span>}</span></div>
+              <div class="dl hunk"><b></b><b></b><span>@@ Zeile 20: status.example.internal</span></div>
+              <div class="dl"><b>21</b><b>20</b><em> </em><span>status.example.internal {</span></div>
+              <div class="dl del"><b>22</b><b></b><em aria-label="entfernt">−</em><span>	@intern remote_ip 10.20.0.0/16</span></div>
+              <div class="dl del"><b>23</b><b></b><em aria-label="entfernt">−</em><span>	reverse_proxy @intern 127.0.0.1:3001</span></div>
+              <div class="dl"><b>24</b><b>21</b><em> </em><span>	respond 403</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="panel col-4" aria-labelledby="h-ver">
+        <div class="panel-head"><h2 id="h-ver">Verlauf</h2><span class="subtle">42 Versionen</span></div>
+        <div class="versions" data-select-group="ver" role="listbox" aria-label="Versionen der Caddyfile">
+          <button class="version" data-select="draft" role="option" aria-selected="true"><span class="st st-info"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></span><span class="when">Dein Entwurf</span><span class="tag tag-accent">nicht angewendet</span><span class="meta">Route für docs.example.internal</span></button>
+          <button class="version" data-select="v42" role="option" aria-selected="false" data-stub><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg></span><span class="when">Version 42, heute 11:02</span><span class="tag tag-ok">aktiv</span><span class="meta">m.keller über den Editor: „HSTS für cloud, Statusseite nur intern“</span></button>
+          <button class="version" data-select="v41" role="option" aria-selected="false"><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg></span><span class="when">Version 41, gestern 16:40</span><span></span><span class="meta">a.schmidt über Routen: „vault.example.internal angelegt“</span></button>
+          <button class="version" data-select="v40" role="option" aria-selected="false" data-stub><span class="st st-crit"><svg class="sg sg-crit" aria-hidden="true"><use href="#s-crit"/></svg></span><span class="when">Version 40, gestern 16:31</span><span class="tag tag-crit">abgelehnt</span><span class="meta">a.schmidt über den Editor. Prüfung fehlgeschlagen: unbekannte Direktive „reverse_prxy“ in Zeile 17</span></button>
+          <button class="version" data-select="v39" role="option" aria-selected="false" data-stub><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg></span><span class="when">Version 39, 21.11., 08:15</span><span></span><span class="meta">m.keller, Rollback auf Version 37</span></button>
+          <button class="version" data-select="v38" role="option" aria-selected="false" data-stub><span class="st st-unknown"><svg class="sg sg-unknown" aria-hidden="true"><use href="#s-unknown"/></svg></span><span class="when">Version 38, 20.11., 22:03</span><span class="tag">von außen</span><span class="meta">Datei wurde auf dem Host geändert, nicht über OpsPulse</span></button>
+        </div>
+      </section>
+    </div>
+</section>
+
+<section id="p-routes" role="tabpanel" aria-labelledby="tab-routes" hidden>
+  <div class="grid">
+    <div class="panel col-8"><div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Domain</th><th class="c-hide-sm">Ziel</th><th class="c-hide-lg">Container</th><th class="c-hide-lg">TLS</th><th>Zustand</th></tr></thead>
+      <tbody>
+        <tr><td><div class="two"><span class="mono name">cloud.example.internal</span><small class="mono mob-only">127.0.0.1:8080</small></div></td><td class="mono c-hide-sm">127.0.0.1:8080</td><td class="mono c-hide-lg">nextcloud</td><td class="c-hide-lg">automatisch</td><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>aktiv</span></td></tr>
+        <tr><td><div class="two"><span class="mono name">git.example.internal</span><small class="mono mob-only">127.0.0.1:3000</small></div></td><td class="mono c-hide-sm">127.0.0.1:3000</td><td class="mono c-hide-lg">gitea</td><td class="c-hide-lg">automatisch</td><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>aktiv</span></td></tr>
+        <tr><td><div class="two"><span class="mono name">vault.example.internal</span><small class="mono mob-only">127.0.0.1:8222</small></div></td><td class="mono c-hide-sm">127.0.0.1:8222</td><td class="mono c-hide-lg">vaultwarden</td><td class="c-hide-lg">automatisch</td><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>aktiv</span></td></tr>
+        <tr><td><div class="two"><span class="mono name">status.example.internal</span><small class="mono mob-only">127.0.0.1:3001</small></div></td><td class="mono c-hide-sm">127.0.0.1:3001</td><td class="c-hide-lg subtle">kein Container</td><td class="c-hide-lg">intern</td><td><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>Ziel antwortet nicht</span></td></tr>
+        <tr><td><div class="two"><span class="mono name">docs.example.internal</span><small class="mono mob-only">127.0.0.1:8010</small></div></td><td class="mono c-hide-sm">127.0.0.1:8010</td><td class="mono c-hide-lg">paperless</td><td class="c-hide-lg">automatisch</td><td><span class="st st-info"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg>im Entwurf</span></td></tr>
+      </tbody>
+    </table></div></div>
+    <section class="panel col-4" aria-labelledby="h-newroute">
+      <div class="panel-head"><h2 id="h-newroute">Route anlegen</h2></div>
+      <div class="panel-body stack">
+        <div class="field"><label for="r-dom">Domain</label><input class="input mono" id="r-dom" value="scan.example.internal"></div>
+        <div class="field"><label for="r-up">Ziel</label><input class="input mono" id="r-up" value="127.0.0.1:8010" aria-describedby="r-up-h">
+          <span class="hint" id="r-up-h">Vorschläge aus laufenden Containern, noch ohne Route:</span>
+          <div class="chips"><button class="chip mono">paperless :8010</button><button class="chip mono">gitea :2222</button></div></div>
+        <div class="field"><label for="r-tls">TLS</label><select class="select" id="r-tls"><option>Automatisch (ACME)</option><option>Interne CA von Caddy</option><option>Aus</option></select></div>
+        <label class="check"><input type="checkbox" checked>Antworten komprimieren</label>
+        <button class="btn btn-primary" data-stub>In den Entwurf übernehmen</button>
+        <p class="hint subtle">Die Route landet zuerst im Entwurf der Caddyfile. Aktiv wird sie erst mit „Anwenden…“.</p>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section id="p-certs" role="tabpanel" aria-labelledby="tab-certs" hidden>
+  <div class="panel"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Zustand</th><th>Domain</th><th class="c-hide-sm">Aussteller</th><th class="c-hide-md">Gültig ab</th><th class="c-hide-sm">Läuft ab</th><th class="num">Rest</th></tr></thead>
+    <tbody>
+      <tr><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>gültig</span></td><td class="mono name">cloud.example.internal</td><td class="c-hide-sm">Example Internal CA (ACME)</td><td class="c-hide-md mono">02.11.2026</td><td class="mono c-hide-sm">31.01.2027</td><td class="num">64 Tage</td></tr>
+      <tr><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>gültig</span></td><td class="mono name">git.example.internal</td><td class="c-hide-sm">Example Internal CA (ACME)</td><td class="c-hide-md mono">14.11.2026</td><td class="mono c-hide-sm">12.02.2027</td><td class="num">76 Tage</td></tr>
+      <tr><td><span class="st st-warn"><svg class="sg sg-warn" aria-hidden="true"><use href="#s-warn"/></svg>läuft bald ab</span></td><td class="mono name">status.example.internal</td><td class="c-hide-sm">Caddy Local Authority (intern)</td><td class="c-hide-md mono">21.11.2026</td><td class="mono c-hide-sm">05.12.2026</td><td class="num">7 Tage</td></tr>
+      <tr><td><span class="st st-ok"><svg class="sg sg-ok" aria-hidden="true"><use href="#s-ok"/></svg>gültig</span></td><td class="mono name">vault.example.internal</td><td class="c-hide-sm">Example Internal CA (ACME)</td><td class="c-hide-md mono">27.11.2026</td><td class="mono c-hide-sm">25.02.2027</td><td class="num">89 Tage</td></tr>
+    </tbody>
+  </table></div></div>
+</section>
+
+<dialog id="dlg-apply" aria-labelledby="da-t">
+  <div class="dlg-body">
+    <h2 id="da-t">Entwurf anwenden?</h2>
+    <p>Caddy lädt die neue Caddyfile ohne Unterbrechung. Scheitert das Laden, stellt der Agent Version 42 wieder her.</p>
+    <div class="what"><span><span class="subtle">Änderung</span> <span class="mono">+5 −0</span>, neue Site <span class="mono">docs.example.internal</span></span><span><span class="subtle">Prüfung</span> bestanden um 14:30:41, 1 Warnung</span><span><span class="subtle">Wird</span> Version 43</span></div>
+    <div class="field"><label for="a-c">Kommentar für den Verlauf</label><input class="input" id="a-c" value="Route für docs.example.internal"></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-primary" data-confirm="Angewendet. Version 43 ist aktiv.">Anwenden</button></div>
+</dialog>
+<dialog id="dlg-rollback" aria-labelledby="db-t">
+  <div class="dlg-body">
+    <h2 id="db-t">Auf Version 41 zurücksetzen?</h2>
+    <p>Die Caddyfile von gestern 16:40 wird wieder aktiv. Der Verlauf bleibt erhalten, das Zurücksetzen wird Version 43.</p>
+    <div class="what"><span><span class="subtle">Geht verloren</span> HSTS für <span class="mono">cloud.example.internal</span>, IP-Sperre der Statusseite</span><span><span class="subtle">Dein Entwurf</span> bleibt als Entwurf liegen</span></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" data-cancel>Abbrechen</button><button class="btn btn-danger" data-confirm="Zurückgesetzt. Version 43 ist aktiv.">Zurücksetzen</button></div>
+</dialog>
+
+</div></main></div>
+<script src="assets/icons.js"></script>
+<script src="assets/shell.js"></script>
+</body>
+</html>

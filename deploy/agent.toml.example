@@ -1,0 +1,83 @@
+# /etc/opspulse/agent.toml
+#
+# Konfiguration des OpsPulse-Agents. Unbekannte Schlüssel sind ein Fehler.
+# Prüfen ohne Start:  opspulse-agent --config /etc/opspulse/agent.toml --check-config
+
+# Unix-Socket, über den der Server mit dem Agent spricht. Der Agent hat keinen
+# Netzwerk-Port. Das Verzeichnis legt die systemd-Unit an (RuntimeDirectory=).
+socket_path = "/run/opspulse/agent.sock"
+
+# Gruppe des Sockets (Modus 0660, Eigentümer root). Der Server-Container muss
+# Mitglied dieser Gruppe sein oder dieselbe GID haben. "" lässt die Gruppe root.
+socket_group = "opspulse"
+
+# Erlaubte Aufrufer, geprüft über SO_PEERCRED. UID 0 ist immer erlaubt. Hier die
+# UID des Server-Prozesses eintragen (bei rootless Podman: die UID *auf dem Host*).
+allowed_peer_uids = []
+
+# Verändernde Anfragen (Unit starten/stoppen, Caddyfile anwenden, Quadlets
+# schreiben/löschen, daemon-reload) sind AUS, solange das hier false ist. Der
+# Agent antwortet dann mit "forbidden". Lesen funktioniert immer.
+allow_mutations = false
+
+# Units, die UnitAction (start/stop/restart/reload) steuern darf. Glob-Muster.
+# Leer: keine Unit. Lesen (Status, Journal) ist davon nicht betroffen.
+unit_allowlist = ["caddy.service", "podman-*.service"]
+
+# Benutzer, deren rootless Quadlets (~/.config/containers/systemd) und
+# User-Units der Agent lesen bzw. schreiben darf. Alle User-Scope-Anfragen für
+# andere Benutzer lehnt der Agent ab.
+quadlet_users = []
+
+# Dateien, die HashFiles/ReadFile (Config-Drift) lesen dürfen. Glob-Muster mit
+# absoluten Pfaden: "*" überschreitet kein "/", "**" geht durch Unterordner.
+# Symlinks werden nicht verfolgt; zeigt ein Verzeichnis auf dem Weg auf einen
+# Ort außerhalb der Liste, ist die Datei nicht erlaubt.
+drift_paths = [
+  "/etc/caddy/**",
+  "/etc/containers/systemd/**",
+  "/etc/ssh/sshd_config",
+  "/etc/ssh/sshd_config.d/*.conf",
+  "/etc/fstab",
+]
+
+[caddy]
+# Name oder absoluter Pfad des Caddy-Programms. Läuft Caddy im Container, gibt es
+# kein Programm auf dem Host: Status, Lesen und Zertifikate gehen dann weiter,
+# Prüfen und Anwenden nicht (Antwort "unsupported").
+binary = "caddy"
+
+# Die Datei, die der Agent liest und beim Anwenden atomar ersetzt (rename). Ist sie als
+# einzelne Datei in einen Container gemountet, bleibt dort die alte Version stehen
+# (der Mount hängt am Inode): das Verzeichnis mounten, nicht die Datei.
+caddyfile_path = "/etc/caddy/Caddyfile"
+
+# Admin-API von Caddy. Nur localhost, 127.0.0.0/8, ::1 oder ein Unix-Socket
+# ("unix//run/caddy/admin.sock") sind zulässig.
+admin_api = "http://localhost:2019"
+
+# "admin_api": `caddy reload --address <admin_api>` mit der Caddyfile.
+#              Umgebungsvariablen aus einer EnvironmentFile der Caddy-Unit sind dem
+#              Agent dabei NICHT bekannt ({$VAR} in der Caddyfile wäre leer).
+# "systemd":   ReloadUnit der service_unit; es gilt die Umgebung der Unit.
+reload_method = "admin_api"
+service_unit = "caddy.service"
+
+# Speicherort der Zertifikate. Ohne Angabe sucht der Agent in
+# /var/lib/caddy/.local/share/caddy, $XDG_DATA_HOME/caddy und /root/.local/share/caddy.
+# storage_dir = "/var/lib/caddy/.local/share/caddy"
+
+[limits]
+# Gleichzeitige Verbindungen und davon Streams (Journal-Follow).
+max_connections = 16
+max_streams = 4
+# Timeout je externem Programm (journalctl, firewall-cmd, ...), in Sekunden.
+command_timeout_secs = 30
+# Timeout für apt-get update / dnf makecache.
+long_command_timeout_secs = 900
+# Gesamtdauer einer normalen Anfrage.
+request_timeout_secs = 120
+# Verbindungen ohne Anfrage werden nach dieser Zeit geschlossen.
+idle_timeout_secs = 300
+# Größte Datei, die HashFiles/ReadFile hashen (Bytes).
+max_hash_file_bytes = 67108864
