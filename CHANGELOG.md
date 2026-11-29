@@ -3,6 +3,20 @@
 All notable changes to OpsPulse. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-11-29
+
+### Fixed
+- No layout shift while a page loads: the frame waits for the system status before it shows the
+  page, the status line and the top bar, so notices ("Steuerbefehle sind abgeschaltet"), the host
+  name and status segments no longer push the content down or sideways. Updates and Settings put
+  their content in place in one step once the data has arrived. CLS per page is now below 0.02
+  (before up to 0.27).
+- Sticky page header: title and tabs no longer overlap at 768 px.
+- Focus rings stay visible on sortable column headers and in the read-only code view.
+- Touch targets on phones are at least 44 px: disclosure toggles, checkboxes, row actions, sortable
+  column headers, breadcrumbs, links in tables and lists, and switches (invisible hit areas, the
+  layout stays the same).
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

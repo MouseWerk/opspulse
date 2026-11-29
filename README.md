@@ -122,7 +122,7 @@ Each [release](https://github.com/MouseWerk/opspulse/releases) carries a complet
 `INSTALL-OFFLINE.md` with the steps for Podman and Docker. Copy it to the host, then:
 
 ```bash
-tar -xzf opspulse-offline-v0.2.0-x86_64.tar.gz && cd opspulse-offline-v0.2.0-x86_64
+tar -xzf opspulse-offline-v0.2.1-x86_64.tar.gz && cd opspulse-offline-v0.2.1-x86_64
 sha256sum -c SHA256SUMS
 sudo deploy/install.sh --image-archive opspulse-image.tar
 ```
