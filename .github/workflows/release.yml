@@ -16,7 +16,10 @@ jobs:
       - name: Build image
         run: |
           version="${GITHUB_REF_NAME#v}"
-          docker build -f Containerfile -t "ghcr.io/mousewerk/opspulse:$version" -t ghcr.io/mousewerk/opspulse:latest .
+          # localhost/opspulse ist der Name, den install.sh und die Quadlet-Datei erwarten.
+          docker build -f Containerfile \
+            -t "ghcr.io/mousewerk/opspulse:$version" -t ghcr.io/mousewerk/opspulse:latest \
+            -t "localhost/opspulse:$version" -t localhost/opspulse:latest .
       - name: Extract binaries and image archive
         run: |
           mkdir dist
@@ -24,7 +27,19 @@ jobs:
           docker cp "$cid:/usr/local/bin/opspulse-agent" dist/opspulse-agent-x86_64-linux
           docker cp "$cid:/usr/local/bin/opspulse-server" dist/opspulse-server-x86_64-linux
           docker rm "$cid"
-          docker save ghcr.io/mousewerk/opspulse:latest | gzip > "dist/opspulse-image-${GITHUB_REF_NAME}.tar.gz"
+          version="${GITHUB_REF_NAME#v}"
+          tags=("ghcr.io/mousewerk/opspulse:$version" ghcr.io/mousewerk/opspulse:latest "localhost/opspulse:$version" localhost/opspulse:latest)
+          docker save "${tags[@]}" | gzip -9 > "dist/opspulse-image-${GITHUB_REF_NAME}.tar.gz"
+
+          # Offline-Paket: alles, was ein Host ohne Netz braucht, in einer Datei.
+          bundle="opspulse-offline-${GITHUB_REF_NAME}-x86_64"
+          mkdir -p "work/$bundle"
+          cp -r deploy "work/$bundle/"
+          cp LICENSE README.md CHANGELOG.md "work/$bundle/"
+          docker save "${tags[@]}" -o "work/$bundle/opspulse-image.tar"
+          sed "s/@VERSION@/${GITHUB_REF_NAME}/g" deploy/OFFLINE.md > "work/$bundle/INSTALL-OFFLINE.md"
+          (cd "work/$bundle" && sha256sum -- opspulse-image.tar deploy/* > SHA256SUMS)
+          tar -C work -czf "dist/$bundle.tar.gz" "$bundle"
           (cd dist && sha256sum -- ./* > SHA256SUMS)
       - name: Push image
         run: |

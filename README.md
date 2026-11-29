@@ -115,14 +115,25 @@ You must set a new password at the first login.
 
 OpsPulse needs no internet connection at runtime: the web interface, fonts and editor are part of
 the binary, and nothing is loaded from a CDN (`npm run check:offline` in `frontend/` checks the
-build). Only the image build needs the network, so build on a connected machine and carry the image over:
+build).
+
+Each [release](https://github.com/MouseWerk/opspulse/releases) carries a complete offline bundle,
+`opspulse-offline-<version>-x86_64.tar.gz`: the container image, `deploy/` with `install.sh`, and
+`INSTALL-OFFLINE.md` with the steps for Podman and Docker. Copy it to the host, then:
 
 ```bash
-# connected machine
+tar -xzf opspulse-offline-v0.2.0-x86_64.tar.gz && cd opspulse-offline-v0.2.0-x86_64
+sha256sum -c SHA256SUMS
+sudo deploy/install.sh --image-archive opspulse-image.tar
+```
+
+The image alone is attached as `opspulse-image-<version>.tar.gz` (`docker load` / `podman load`
+read it directly). To build it yourself on a connected machine:
+
+```bash
 podman build -t localhost/opspulse:latest -f Containerfile .
 podman save -o opspulse.tar localhost/opspulse:latest
-# copy opspulse.tar and this repository to the offline host, then there:
-deploy/install.sh --image-archive opspulse.tar
+deploy/install.sh --image-archive opspulse.tar   # on the offline host
 ```
 
 The agent binary is taken out of the image, so the offline host needs neither Rust nor Node.

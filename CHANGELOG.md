@@ -3,6 +3,52 @@
 All notable changes to OpsPulse. The format follows [Keep a Changelog](https://keepachangelog.com/),
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-11-29
+
+### Added
+- Offline bundle in every release (`opspulse-offline-<version>-x86_64.tar.gz`): container image,
+  `deploy/` with `install.sh` and `INSTALL-OFFLINE.md` for Podman and Docker, with checksums. The
+  image archive now also carries the tag `localhost/opspulse:latest` that `install.sh` and the
+  quadlet expect, so it installs on a host without network access without retagging.
+- Sidebar toggle between full width and icon rail (from 768 px), remembered per browser.
+- Navigation drawer on phones: "Mehr" opens the full navigation instead of only the command palette.
+- Sticky page header on desktop: title, tabs and filters (time range, state, search) stay at the top,
+  only the content scrolls.
+- Pinned units can be reordered in one transaction (`PUT /api/v1/systemd/managed/order`).
+- `crates/fake-agent`: test agent that speaks the agent protocol with fixed data and a minimal
+  Docker-compatible API, so the UI tests see full pages without a real host. Never installed.
+- `tools/e2e/run.sh`: runs the UI tests against a fresh server with the fake agent.
+- Accessibility tests with axe-core (WCAG 2.2 A and AA) on every page in both themes.
+- Pixel comparison against baselines at 390 and 1440 px (baselines from the Playwright container).
+- CI job `e2e` in the Playwright image; manual job `e2e-baselines` for new baselines.
+- `tools/selinux-vm`: the agent on Rocky Linux 9 with SELinux enforcing in a VM.
+
+### Changed
+- Login page redesigned: instance notice as a terminal card with the pulse line of the logo,
+  fields with icons, show password, caps lock hint, full-width sign-in button.
+- Sidebar: header and footer stay fixed and only the entries scroll, with a fade at the edges;
+  account with name and role in the footer; tooltips and an alert dot in the icon rail; denser
+  entries on short screens.
+- Pages: times and sources on one line in tables, lists without a selection use the full width,
+  empty charts say so instead of showing an empty area, percentage axes in steps of 25, identifiers
+  break after `.`, `_` and `/` instead of mid-word, the search field gets its own line on phones,
+  tabs wrap on narrow screens, mount paths stay on one line, a proper 404 page.
+- `tools/distro-test` prefers Docker and reports network failures inside the test containers.
+
+### Fixed
+- The sidebar was cut off at the bottom on short windows (account and sign-out unreachable) and
+  squeezed the search field to 18 px.
+- Labels of form fields with their own `id` pointed nowhere (the password field on the login page
+  had no accessible name).
+- Accessibility: sidebar search announced a different name than it shows, meters had no name,
+  links in running text were recognisable by colour only, the ping address could not be reached
+  by keyboard, the file picker had no label, chips and sortable column headers were below 24 px.
+- Focus rings were cut off inside scrolling areas (sidebar, tables, tabs, status line).
+- Touch targets on phones below 44 px (tabs, chips, column headers).
+- After closing the navigation drawer, focus returns to "Mehr".
+- Error messages inside panels no longer draw a second frame.
+- The read-only Caddyfile view on phones scrolls instead of cutting long lines off.
+
 ## [0.1.0] - 2026-11-28
 
 First release.
