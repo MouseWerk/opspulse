@@ -26,4 +26,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   outputDir: 'e2e/.state/results',
+  // Baselines je Plattform: Schriften werden unter Linux und macOS verschieden gezeichnet.
+  // Maßgeblich sind die Linux-Bilder aus dem Playwright-Container (tools/e2e/run.sh).
+  snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{arg}{ext}',
+  // Fehlt eine Baseline, wird sie angelegt statt zu scheitern; in CI nie.
+  updateSnapshots: process.env.CI ? 'none' : 'missing',
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
 });

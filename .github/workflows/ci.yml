@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -60,3 +61,69 @@ jobs:
           curl -fsS http://127.0.0.1:7480/ | grep -q '<div id="root">'
           docker exec ops /usr/local/bin/opspulse-server healthcheck
           docker logs ops
+
+  # Oberflächentests gegen eine frische Instanz mit Fake-Agent (crates/fake-agent).
+  # Läuft im Playwright-Image, damit Schriften und Darstellung überall gleich sind; nur so
+  # sind die Pixel-Baselines unter frontend/e2e/__screenshots__/linux vergleichbar.
+  e2e:
+    runs-on: ubuntu-24.04
+    needs: [frontend]
+    timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      CI: "true"
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build tools
+        run: apt-get update -qq && apt-get install -y -qq build-essential pkg-config openssl curl >/dev/null
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: UI tests (layout, overlays, axe, pixels)
+        run: |
+          if [ -d frontend/e2e/__screenshots__/linux ]; then
+            tools/e2e/run.sh
+          else
+            echo "::notice::Noch keine Linux-Baselines; Pixel-Vergleich übersprungen. Job 'e2e-baselines' erzeugt sie."
+            tools/e2e/run.sh --grep-invert "Pixel"
+          fi
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            frontend/e2e/.state/report.json
+            frontend/e2e/.state/results
+            frontend/e2e/.state/*.log
+          retention-days: 14
+
+  # Von Hand starten (Actions > CI > Run workflow), um die Linux-Baselines neu zu erzeugen.
+  # Das Ergebnis kommt als Artefakt; einchecken unter frontend/e2e/__screenshots__/linux.
+  e2e-baselines:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build tools
+        run: apt-get update -qq && apt-get install -y -qq build-essential pkg-config openssl curl >/dev/null
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Write baselines
+        run: UPDATE_SNAPSHOTS=1 tools/e2e/run.sh e2e/visual.spec.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-baselines-linux
+          path: frontend/e2e/__screenshots__/linux

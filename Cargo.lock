@@ -2000,6 +2000,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "opspulse-fake-agent"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-stream",
+ "axum",
+ "chrono",
+ "clap",
+ "futures",
+ "hex",
+ "opspulse-shared",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+]
+
+[[package]]
 name = "opspulse-server"
 version = "0.1.0"
 dependencies = [

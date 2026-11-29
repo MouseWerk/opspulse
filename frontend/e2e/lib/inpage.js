@@ -4,7 +4,7 @@
   /** Bereiche, in denen sich Inhalt laufend bewegt oder die ein fremdes Widget zeichnet. */
   const VOLATILE = '.monaco-editor, .chart, [data-sonner-toaster], .log';
   /** Beabsichtigte Schichtung: liegt über Inhalt und darf das. */
-  const LAYERED = 'th, .drawer-head, .drawer-foot, .stream-jump, .skip, .tip';
+  const LAYERED = 'th, .drawer-head, .drawer-foot, .stream-jump, .skip, .tip, .input-icon > button';
   /** Rollbereiche, die waagerecht rollen dürfen (Code, Diff, Logs ohne Umbruch, Tab-Leisten). */
   const MAY_SCROLL_X = '.code, .codeview, .diff-body, .rules-pre, .copyline code, .tabs, .log, .monaco-editor *, .chips, pre';
   const INTERACTIVE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="tab"], [role="switch"], [role="option"], [tabindex]:not([tabindex="-1"])';

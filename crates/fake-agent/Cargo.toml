@@ -1,0 +1,26 @@
+[package]
+name = "opspulse-fake-agent"
+description = "Nur für Tests: beantwortet das Agent-Protokoll und die Podman-API mit festen Testdaten"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "opspulse-fake-agent"
+path = "src/main.rs"
+
+[dependencies]
+opspulse-shared.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "signal", "io-util", "time", "fs"] }
+serde_json.workspace = true
+chrono.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+sha2.workspace = true
+hex.workspace = true
+axum.workspace = true
+futures.workspace = true
+async-stream.workspace = true
