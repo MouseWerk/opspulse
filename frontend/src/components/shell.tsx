@@ -10,7 +10,7 @@ import { useLive } from '@/lib/live';
 import { NAV } from '@/lib/nav';
 import { useNavMode } from '@/lib/navpref';
 import { useStickyHead } from '@/lib/sticky';
-import { usePermissions } from '@/lib/session';
+import { usePermissions, useSystem } from '@/lib/session';
 import { ROLE_LABEL } from '@/lib/status';
 import { useTheme } from '@/lib/theme';
 import type { Alert } from '@/lib/types';
@@ -51,6 +51,9 @@ export function Shell() {
   const [drawer, setDrawer] = useState(false);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const navMode = useNavMode();
+  // Bis der Systemstatus da ist (Hostname, Steuerung, Agent), zeigt der Rahmen nur Platzhalter.
+  // Sonst schieben Hinweise und Segmente, die kurz nach dem Laden erscheinen, den Inhalt (CLS).
+  const sysReady = !useSystem().isPending;
   const main = useRef<HTMLElement>(null);
   useStickyHead(main, loc.pathname + loc.search);
 
@@ -149,12 +152,14 @@ export function Shell() {
       </nav>
 
       <header className="topbar">
-        <span className="host trunc" title={hostname}>{hostname}</span>
-        <span className={cn('seg', !agentUp && 'seg-crit')}>
-          {agentUp ? <i className="live-dot" /> : <StatusGlyph kind="crit" />}
-          Agent
-        </span>
-        {control !== 'on' && (
+        <span className="host trunc" title={sysReady ? hostname : undefined}>{sysReady ? hostname : ''}</span>
+        {sysReady && (
+          <span className={cn('seg', !agentUp && 'seg-crit')}>
+            {agentUp ? <i className="live-dot" /> : <StatusGlyph kind="crit" />}
+            Agent
+          </span>
+        )}
+        {sysReady && control !== 'on' && (
           <span className={cn('seg', control === 'off' && 'seg-ro')} title={controlTip}>
             <Lock className="i" />
             {control === 'off' ? 'nur lesend' : 'nur Container'}
@@ -167,13 +172,19 @@ export function Shell() {
 
       <main className="main" id="main" tabIndex={-1} ref={main}>
         <div className="page">
-          <Suspense fallback={<SkeletonRows rows={8} cols={4} />}>
-            <Outlet />
-          </Suspense>
+          {sysReady ? (
+            <Suspense fallback={<SkeletonRows rows={8} cols={4} />}>
+              <Outlet />
+            </Suspense>
+          ) : (
+            <SkeletonRows rows={8} cols={4} />
+          )}
         </div>
       </main>
 
       <footer className="statusline" aria-label="Statuszeile">
+        {sysReady && (
+          <>
         <span className="seg-host" title={hostname}>
           <Server className="i" />
           <span>{hostname}</span>
@@ -197,6 +208,8 @@ export function Shell() {
             <StatusGlyph kind="warn" />
             {warn === 1 ? '1 Warnung' : warn + ' Warnungen'}
           </NavLink>
+        )}
+          </>
         )}
         <span className="grow" />
         {me && (

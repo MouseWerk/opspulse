@@ -43,13 +43,19 @@ export function useStickyHead(main: RefObject<HTMLElement | null>, key: string) 
         else break;
       }
       if (!picked.length || !picked[0]!.matches('.page-head')) return;
-      const total = picked.reduce((h, el) => h + el.offsetHeight, 0);
-      if (total > root.clientHeight * MAX_SHARE) return;
+      // Erst alle markieren, dann messen: die Markierung ändert Innenabstände (CSS), und die
+      // Höhen müssen die endgültigen sein, sonst überlappen Titel und Tabs um diese Differenz.
+      picked.forEach((el, i) => (el.dataset.sticky = i === picked.length - 1 ? 'last' : ''));
+      const heights = picked.map((el) => el.offsetHeight);
+      const total = heights.reduce((a, b) => a + b, 0);
+      if (total > root.clientHeight * MAX_SHARE) {
+        clear();
+        return;
+      }
       let top = 0;
       picked.forEach((el, i) => {
-        el.dataset.sticky = i === picked.length - 1 ? 'last' : '';
         el.style.top = top + 'px';
-        top += el.offsetHeight;
+        top += heights[i]!;
       });
       root.style.setProperty('--sticky-h', top + 'px');
     };

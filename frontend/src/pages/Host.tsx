@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TimeSeriesChart } from '@/components/chart';
 import { CopyLine, Empty, ErrorBox, GoodEmpty, Load, Mono, Notice, PageHeader, Panel, Rel } from '@/components/parts';
@@ -229,6 +229,9 @@ export function UpdatesPage() {
         sub={r ? <>{r.updates.length === 0 ? 'Alles aktuell' : plural(r.updates.length, 'Paket offen', 'Pakete offen')}{r.security_count > 0 ? `, davon ${r.security_count} Sicherheit` : ''}. Geprüft <Rel at={r.checked_at} /> mit <Mono>{r.manager}</Mono>.</> : 'Offene Pakete und ob der Host einen Neustart braucht.'}
         actions={<Button icon={RefreshCw} gate={gate({ role: 'operator' })} disabled={!agentUp} onClick={() => { setErr(null); setAsk(true); }}>Jetzt prüfen…</Button>}
       />
+      {/* Neuer Schlüssel, sobald die Daten da sind: Hinweis, Filter und Tabelle erscheinen zusammen
+          als neue Elemente, statt die schon gezeichnete Tafel nach unten zu schieben. */}
+      <Fragment key={q.isPending ? 'wait' : 'data'}>
       {q.error ? <ErrorBox error={q.error} retry={() => void q.refetch()} what="Der Update-Stand konnte nicht geladen werden." /> : null}
       {r?.reboot.required && (
         <Notice kind="warn" title="Neustart nötig.">
@@ -260,6 +263,7 @@ export function UpdatesPage() {
           <CopyLine text={cmd} label="Befehl kopieren" />
         </div>
       )}
+      </Fragment>
       <Modal
         open={ask}
         onClose={() => !busy && setAsk(false)}

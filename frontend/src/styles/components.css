@@ -572,7 +572,7 @@ dialog.palette { width: min(38rem, calc(100vw - 2rem)); margin-top: 12vh; }
 .row-link { color: inherit; }
 .row-link:hover { text-decoration: none; }
 .tbl th button { all: unset; cursor: pointer; display: inline-flex; gap: 0.25rem; align-items: center; }
-.tbl th button:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+.tbl th button:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: calc(-1 * var(--focus-width)); }
 .tbl td.wrap { overflow-wrap: anywhere; }
 .tbl-more { display: flex; justify-content: center; padding: 0.5rem; border-top: 1px solid var(--border); }
 .skel { display: block; height: 0.75rem; border-radius: var(--radius-xs); background: var(--bg-active); }
@@ -584,9 +584,9 @@ dialog.palette { width: min(38rem, calc(100vw - 2rem)); margin-top: 12vh; }
 textarea.input { height: auto; padding: 0.5rem 0.625rem; line-height: var(--text-sm--line-height); font-family: var(--font-mono); font-size: var(--text-sm); resize: vertical; }
 .select { appearance: auto; }
 .switch { position: relative; width: 2.25rem; height: 1.25rem; border-radius: var(--radius-full); background: var(--bg-active); border: 1px solid var(--border-control); cursor: pointer; padding: 0; flex: none; }
-.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 0.875rem; height: 0.875rem; border-radius: var(--radius-full); background: var(--text-muted); transition: transform var(--dur-fast) var(--ease-out); }
+.switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 0.875rem; height: 0.875rem; border-radius: var(--radius-full); background: var(--text-muted); transition: transform var(--dur-fast) var(--ease-out); }
 .switch[aria-checked="true"] { background: var(--text-muted); }
-.switch[aria-checked="true"]::after { transform: translateX(1rem); background: var(--bg); }
+.switch[aria-checked="true"]::before { transform: translateX(1rem); background: var(--bg); }
 .switch[aria-disabled="true"] { cursor: not-allowed; opacity: 0.6; }
 .dialog-overlay { position: fixed; inset: 0; background: var(--scrim); z-index: var(--z-dialog); }
 .dialog { position: fixed; z-index: var(--z-dialog); left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--text); border: 1px solid var(--border-strong); background: var(--surface-3); border-radius: var(--radius-lg); box-shadow: var(--shadow-overlay); width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; }
@@ -809,6 +809,7 @@ textarea.input { height: auto; padding: 0.5rem 0.625rem; line-height: var(--text
   /* Telefon: alles Antippbare mindestens 44 px hoch (CONCEPT.md, --control-h-touch). */
   @media (max-width: 47.99rem) {
     .tab, .chip, .tbl th button { min-height: var(--control-h-touch); }
+    .tbl th button { min-width: var(--control-h-touch); }
     .tbl th { height: auto; }
     .copyline code { min-height: 2.25rem; display: flex; align-items: center; }
   }
@@ -822,4 +823,37 @@ textarea.input { height: auto; padding: 0.5rem 0.625rem; line-height: var(--text
   /* Fokus rollt nie bündig an die Kante: sonst kappt der Rollbereich den Ring. */
   .main { scroll-padding-bottom: 1rem; }
   .nav-scroll, .drawer-body, .tbl-wrap { scroll-padding-block: 0.5rem; }
+}
+
+@layer components {
+  /* Telefon: auch Aufklapper, Kontrollkästchen-Zeilen und Zeilenaktionen sind 44 px hoch. */
+  @media (max-width: 47.99rem) {
+    summary { min-height: var(--control-h-touch); display: flex; align-items: center; gap: 0.375rem; }
+    .check { min-height: var(--control-h-touch); }
+    .row-actions .btn { min-height: var(--control-h-touch); }
+  }
+}
+
+@layer components {
+  /* Lesende Codeansicht sitzt bündig im Editorrahmen (overflow: hidden): Ring nach innen. */
+  .editor :focus-visible, .code:focus-visible, .codeview:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+}
+
+@layer components {
+  /* Der Abstandhalter der Statuszeile ist unsichtbar; ohne Rahmen zählt er nicht als
+     verschobenes Element, wenn links Segmente (Alerts) hinzukommen. */
+  .statusline > .grow { border: 0; }
+}
+
+@layer components {
+  /* Brotkrumen am Telefon: 44 px Trefferfläche, ohne dass die Zeile höher wird. */
+  @media (max-width: 47.99rem) {
+    /* Unsichtbare Trefferfläche um kleine Ziele, mindestens 44 × 44 px, ohne das Layout zu ändern. */
+    .crumbs a, .tbl td a:not(.btn), dd a:not(.btn), .switch { position: relative; }
+    .crumbs a::after, .tbl td a:not(.btn)::after, dd a:not(.btn)::after, .switch::after {
+      content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: max(100%, var(--control-h-touch)); height: max(100%, var(--control-h-touch));
+    }
+    .copyline code { min-height: var(--control-h-touch); }
+  }
 }

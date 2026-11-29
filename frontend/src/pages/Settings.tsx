@@ -54,7 +54,9 @@ export function SettingsPage() {
     <>
       <PageHeader title="Einstellungen" sub="Schwellen, Aufbewahrung und der Stand von Server und Agent." />
       {!admin.ok && <Notice kind="lock">{admin.text}</Notice>}
-      <div className="grid">
+      {/* Neuer Schlüssel mit den Daten: am Telefon stehen die Spalten untereinander, und die linke
+          würde beim Laden die rechte aus dem Bild schieben (Layout-Verschiebung). */}
+      <div className="grid" key={q.isPending || !draft ? 'wait' : 'data'}>
         <div className="span-7 stack">
           <Load q={q} what="Die Einstellungen konnten nicht geladen werden.">
             {() =>
