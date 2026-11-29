@@ -117,16 +117,25 @@ ab 1280 px                                   768 bis 1279 px          unter 768 
 +----------------------------------------+   +---------------------+
 ```
 
-- **Seitenleiste** 232 px, darunter Symbolleiste 56 px mit Tooltips. Aktueller Eintrag:
-  `--bg-active` und kräftigeres Gewicht, kein Balken, kein Rahmen. Der Zähler an „Alerts“ trägt das
-  Statuszeichen der höchsten offenen Stufe.
+- **Seitenleiste** 232 px, darunter Symbolleiste 56 px mit Tooltips rechts neben dem Symbol. Aktueller
+  Eintrag: `--bg-active` und kräftigeres Gewicht, kein Balken, kein Rahmen. Der Zähler an „Alerts“ trägt
+  das Statuszeichen der höchsten offenen Stufe; in der Symbolleiste steht dafür ein Punkt in der Farbe
+  dieser Stufe am Glockensymbol.
+- **Aufbau der Seitenleiste:** Kopf (Wortmarke, Umschalter) und Suchfeld oben, Fuß (Konto mit Name und
+  Rolle, Abmelden) unten stehen fest; nur die Einträge dazwischen rollen, mit ausgeblendeter Kante,
+  solange in die Richtung noch etwas liegt. So wird nichts gestaucht und Konto und Abmelden sind in
+  jeder Fensterhöhe erreichbar. In Fenstern unter 832 px Höhe rücken die Einträge auf 28 px zusammen.
+- **Umschalter** im Kopf klappt ab 768 px zwischen Seitenleiste und Symbolleiste um. Die Wahl gilt in
+  diesem Browser; wer zur Form zurückkehrt, die die Fensterbreite ohnehin vorsieht, gibt die Wahl
+  wieder an die Breite ab.
 - **Statuszeile** 28 px, Mono 12 px. Segmente von links: Host, Agent, Steuerung, kritische Alerts,
   Warnungen. Rechts: Person und Rolle, Theme, Uhrzeit des Servers mit Zeitzone. Segmente sind
   Knöpfe: „Agent“ öffnet ein Popover mit Version, Protokoll und letztem Lebenszeichen, „Alerts“
   springt zur gefilterten Liste. Unter 1280 px fallen Warnungen und Person weg.
 - **Kopfzeile mobil** 44 px: Hostname, Agent-Punkt, bei Bedarf „nur lesend“, Suche.
 - **Tab-Leiste mobil** 56 px: Übersicht, Alerts (mit Zähler), Container, Heartbeats, Mehr. „Mehr“
-  öffnet die Befehlspalette, die mobil auch die vollständige Navigation ist.
+  öffnet die vollständige Navigation als Fach von links (dieselbe Gliederung wie die Seitenleiste,
+  Ziele 44 px, Konto und Abmelden im Fuß). Ein Tipp auf einen Eintrag schließt das Fach.
 - **F6** springt zwischen Seitenleiste, Inhalt und Statuszeile. Ein Sprunglink „Zum Inhalt“ ist das
   erste fokussierbare Element.
 
@@ -605,7 +614,7 @@ Segment in der Statuszeile und ohne Seitenhinweis. Die Rolle steht rechts in der
 
 ### 12.6 Befehlspalette (Strg+K)
 
-- Öffnet mit Strg+K (macOS Cmd+K), mit dem Suchfeld der Seitenleiste, mobil mit „Mehr“ und der Lupe.
+- Öffnet mit Strg+K (macOS Cmd+K), mit dem Suchfeld der Seitenleiste, mobil mit der Lupe und dem Suchfeld im Navigationsfach.
   Nicht, während ein Dialog offen ist.
 - Ein Feld, darunter Gruppen: **Zuletzt** (ohne Eingabe), **Springen** (Seiten), **Container**,
   **Units**, **Heartbeats**, **Aktionen**. Treffer aus Objekten zeigen rechts ihren Zustand mit

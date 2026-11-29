@@ -10,13 +10,13 @@ import type { Gate } from '@/lib/session';
 type IconType = ComponentType<{ className?: string }>;
 
 /* ---------- Tooltip ---------- */
-export function Tip({ text, children }: { text: ReactNode; children: ReactNode }) {
+export function Tip({ text, children, side }: { text: ReactNode; children: ReactNode; side?: 'top' | 'right' | 'bottom' | 'left' }) {
   if (!text) return <>{children}</>;
   return (
     <RTooltip.Root>
       <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
       <RTooltip.Portal>
-        <RTooltip.Content className="tip" sideOffset={6} collisionPadding={8}>
+        <RTooltip.Content className="tip" side={side} sideOffset={6} collisionPadding={8}>
           {text}
         </RTooltip.Content>
       </RTooltip.Portal>

@@ -72,6 +72,38 @@ for (const [width, height] of WIDTHS) {
         expectClean(problems);
       });
 
+      test('Navigation: Fach mobil, Umschalter ab 768 px', async ({ page }, info) => {
+        const w = watch(page);
+        await prepare(page, theme);
+        await open(page, '/');
+        const problems: string[] = [];
+        if (width < 768) {
+          await page.locator('.tabbar button', { hasText: 'Mehr' }).click();
+          await page.waitForSelector('.nav-drawer');
+          problems.push(...(await page.evaluate(() => window.__e2e.overlay())));
+          problems.push(...(await page.evaluate(() => window.__e2e.overlaps(document.querySelector('.nav-drawer')!))));
+          problems.push(...(await hoverAll(page, '.nav-drawer')).problems);
+          await page.locator('.nav-drawer a', { hasText: 'Heartbeats' }).click();
+          await page.waitForURL('**/heartbeats');
+          if ((await page.locator('.nav-drawer').count()) > 0) problems.push('Das Fach bleibt nach dem Seitenwechsel offen');
+        } else {
+          // Beide Formen der Seitenleiste: Fuß sichtbar, nichts läuft über, nichts überlappt.
+          for (let i = 0; i < 2; i++) {
+            await page.locator('.shell > .nav .nav-toggle').click();
+            await page.waitForTimeout(250);
+            problems.push(...(await page.evaluate(() => window.__e2e.horizontal())));
+            problems.push(...(await page.evaluate(() => window.__e2e.overlaps(document.querySelector('.shell > .nav')!))));
+            const foot = await page.locator('.shell > .nav .nav-foot').boundingBox();
+            if (!foot || foot.y + foot.height > height - 27) problems.push('Der Fuß der Seitenleiste liegt nicht ganz im Fenster');
+          }
+          const pref = await page.evaluate(() => localStorage.getItem('opspulse-nav'));
+          if (pref !== null) problems.push(`Zweimal Umschalten sollte die Wahl der Breite überlassen, gespeichert ist „${pref}“`);
+        }
+        problems.push(...w.problems);
+        await attach(info, page, problems);
+        expectClean(problems);
+      });
+
       for (const route of DIALOG_ROUTES) {
         test(`Dialoge auf ${route.name}`, async ({ page }, info) => {
           const path = route.path(loadData());

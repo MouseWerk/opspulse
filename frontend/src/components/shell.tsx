@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, Lock, LogOut, Menu, Moon, Search, Server, Sun, User } from 'lucide-react';
+import * as RDialog from '@radix-ui/react-dialog';
+import { Check, Lock, Menu, Moon, Search, Server, Sun, User } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { clock } from '@/lib/format';
 import { useLive } from '@/lib/live';
-import { NAV, visibleNav } from '@/lib/nav';
+import { NAV } from '@/lib/nav';
+import { useNavMode } from '@/lib/navpref';
 import { usePermissions } from '@/lib/session';
 import { ROLE_LABEL } from '@/lib/status';
 import { useTheme } from '@/lib/theme';
@@ -14,15 +16,10 @@ import type { Alert } from '@/lib/types';
 import { CommandPalette } from './palette';
 import { SkeletonRows } from './parts';
 import { StatusGlyph } from './status';
-import { Kbd, Tip } from './ui';
+import { Logo, SidebarContent } from './sidebar';
+import { Tip } from './ui';
 
-export function Logo({ className }: { className?: string }) {
-  return (
-    <svg className={cn('logo', className)} viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M1 12h4l2-7 3 12 3-9 1.5 4H19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+export { Logo };
 
 export function useFiringAlerts() {
   return useQuery({ queryKey: ['alerts', 'firing'], queryFn: () => api.get<Alert[]>('/alerts', { state: 'firing' }), refetchInterval: 60_000 });
@@ -50,8 +47,9 @@ export function Shell() {
   const loc = useLocation();
   const theme = useTheme();
   const [palette, setPalette] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const navMode = useNavMode();
   const main = useRef<HTMLElement>(null);
-  const role = me?.role ?? 'viewer';
 
   const open = alerts.filter((a) => !a.acknowledged_at);
   const crit = alerts.filter((a) => a.severity === 'critical').length;
@@ -62,6 +60,14 @@ export function Shell() {
   useEffect(() => {
     main.current?.scrollTo(0, 0);
   }, [loc.pathname]);
+
+  // Wird das Fenster breit genug für die Seitenleiste, braucht es das mobile Fach nicht mehr.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 48rem)');
+    const close = () => mq.matches && setDrawer(false);
+    mq.addEventListener('change', close);
+    return () => mq.removeEventListener('change', close);
+  }, []);
 
   // Kürzel: Strg+K, „g“ dann Buchstabe, F6 zwischen Regionen. Nicht in Feldern, nicht hinter Dialogen.
   useEffect(() => {
@@ -136,50 +142,7 @@ export function Shell() {
         Zum Inhalt
       </a>
       <nav className="nav" aria-label="Hauptnavigation">
-        <div className="nav-head">
-          <Logo />
-          <NavLink className="wordmark" to="/">
-            OpsPulse
-          </NavLink>
-        </div>
-        <button type="button" className="nav-search" onClick={() => setPalette(true)} aria-label="Befehlspalette öffnen">
-          <Search className="i" />
-          <span>Suchen</span>
-          <Kbd>Strg+K</Kbd>
-        </button>
-        {visibleNav(role).map((g) => (
-          <div className="nav-group" key={g.title || 'top'}>
-            {g.title && <h2>{g.title}</h2>}
-            {g.items.map((it) => (
-              <NavLink key={it.to} to={it.to} end={it.to === '/' || it.to === '/host'} className="nav-item" title={it.label}>
-                <it.icon className="i" />
-                <span className="lbl">{it.label}</span>
-                {it.to === '/alerts' && worst && (
-                  <span className="count">
-                    <StatusGlyph kind={worst} />
-                    {alerts.length}
-                  </span>
-                )}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-        <div className="nav-foot">
-          <NavLink to="/account" className="nav-item" title="Mein Konto">
-            <User className="i" />
-            <span className="lbl">Mein Konto</span>
-          </NavLink>
-          <button
-            type="button"
-            className="nav-item w-full"
-            style={{ background: 'none', border: 0, cursor: 'pointer' }}
-            title="Abmelden"
-            onClick={() => void api.post('/auth/logout').finally(() => window.location.assign('/login'))}
-          >
-            <LogOut className="i" />
-            <span className="lbl">Abmelden</span>
-          </button>
-        </div>
+        <SidebarContent me={me} alertCount={alerts.length} worst={worst} rail={navMode.mode === 'rail'} onToggle={navMode.toggle} onSearch={() => setPalette(true)} />
       </nav>
 
       <header className="topbar">
@@ -252,11 +215,31 @@ export function Shell() {
         <TabLink to="/alerts" icon={NAV[0]!.items[1]!.icon} badge={open.length || undefined}>Alerts</TabLink>
         <TabLink to="/containers" icon={NAV[1]!.items[0]!.icon}>Container</TabLink>
         <TabLink to="/heartbeats" icon={NAV[3]!.items[0]!.icon}>Heartbeats</TabLink>
-        <button type="button" onClick={() => setPalette(true)}>
+        <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-haspopup="dialog">
           <Menu className="i i-lg" />
           Mehr
         </button>
       </nav>
+
+      <RDialog.Root open={drawer} onOpenChange={setDrawer}>
+        <RDialog.Portal>
+          <RDialog.Overlay className="drawer-overlay" />
+          <RDialog.Content className="nav nav-drawer" aria-describedby={undefined}>
+            <RDialog.Title className="sr">Navigation</RDialog.Title>
+            <SidebarContent
+              me={me}
+              alertCount={alerts.length}
+              worst={worst}
+              onClose={() => setDrawer(false)}
+              onSearch={() => {
+                setDrawer(false);
+                setPalette(true);
+              }}
+              onNavigate={() => setDrawer(false)}
+            />
+          </RDialog.Content>
+        </RDialog.Portal>
+      </RDialog.Root>
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>
