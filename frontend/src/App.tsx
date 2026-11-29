@@ -2,7 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from './components/shell';
-import { ErrorBox, SkeletonRows } from './components/parts';
+import { ArrowLeft, LayoutDashboard } from 'lucide-react';
+import { ErrorBox, Mono, PageHeader, SkeletonRows } from './components/parts';
+import { Button, LinkButton } from './components/ui';
 import { onAuthError } from './lib/api';
 import { LiveProvider } from './lib/live';
 import { useMe } from './lib/session';
@@ -30,12 +32,15 @@ const UpdatesPage = lazy(() => import('./pages/Host').then((m) => ({ default: m.
 const QuadletsPage = lazy(() => import('./pages/Quadlets'));
 
 function NotFound() {
+  const loc = useLocation();
   return (
-    <div className="empty">
-      <p>
-        <strong>Diese Seite gibt es nicht.</strong> Mit Strg+K findest du, was du suchst.
-      </p>
-    </div>
+    <>
+      <PageHeader title="Seite nicht gefunden" sub={<>Unter <Mono>{loc.pathname}</Mono> gibt es nichts. Mit Strg+K findest du, was du suchst.</>} />
+      <div className="flex flex-wrap gap-2">
+        <LinkButton to="/" icon={LayoutDashboard} variant="primary">Zur Übersicht</LinkButton>
+        <Button icon={ArrowLeft} onClick={() => window.history.back()}>Zurück</Button>
+      </div>
+    </>
   );
 }
 

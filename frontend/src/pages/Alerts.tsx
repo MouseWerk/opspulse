@@ -41,7 +41,7 @@ export function AlertsPage() {
   const cols: Column<Alert>[] = [
     { id: 'sev', header: 'Stufe', cell: (a) => <Status st={st.severity(a.severity)} hideLabelBelow="sm" />, sort: (a) => st.rank[st.severity(a.severity).kind] },
     { id: 'title', header: 'Alert', cell: (a) => <Two top={a.title} bottom={a.message} />, sort: (a) => a.title },
-    { id: 'src', header: 'Quelle', hide: 'md', cell: (a) => <Link to={alertLink(a)}>{st.SOURCE_LABEL[a.source_type] ?? a.source_type}</Link>, sort: (a) => a.source_type },
+    { id: 'src', header: 'Quelle', hide: 'md', cell: (a) => <Link className="nowrap" to={alertLink(a)}>{st.SOURCE_LABEL[a.source_type] ?? a.source_type}</Link>, sort: (a) => a.source_type },
     { id: 'since', header: 'Seit', hide: 'sm', cell: (a) => <Rel at={a.first_fired_at} />, sort: (a) => a.first_fired_at },
     { id: 'last', header: tab === 'resolved' ? 'Erledigt' : 'Zuletzt ausgelöst', hide: 'lg', cell: (a) => <Rel at={tab === 'resolved' ? a.resolved_at : a.last_fired_at} /> },
     {

@@ -71,7 +71,7 @@ export function AuditPage() {
   const cols: Column<AuditEntry>[] = [
     { id: 't', header: 'Zeit', cell: (e) => <Mono className="nowrap">{multiDay ? dateTime(e.occurred_at, true) : clock(e.occurred_at)}</Mono> },
     { id: 'who', header: 'Wer', hide: 'sm', cell: (e) => <Actor e={e} /> },
-    { id: 'action', header: 'Aktion', cell: (e) => <div className="two"><span className="mono">{e.action}</span><small className="mob-only">{e.actor_name}</small></div> },
+    { id: 'action', header: 'Aktion', cell: (e) => <div className="two"><Mono>{e.action}</Mono><small className="mob-only">{e.actor_name}</small></div> },
     { id: 'target', header: 'Ziel', hide: 'sm', className: 'wrap', cell: (e) => target(e) },
     { id: 'out', header: 'Ergebnis', cell: (e) => <Outcome e={e} hide /> },
   ];

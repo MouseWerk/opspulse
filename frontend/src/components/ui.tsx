@@ -101,8 +101,10 @@ export function Field({ label, hint, error, children, htmlFor }: { label: ReactN
 
 interface LabeledProps { label: ReactNode; hint?: ReactNode; error?: ReactNode; mono?: boolean }
 
-export function TextField({ label, hint, error, mono, className, ...rest }: LabeledProps & InputHTMLAttributes<HTMLInputElement>) {
-  const id = useId();
+export function TextField({ label, hint, error, mono, className, id: given, ...rest }: LabeledProps & InputHTMLAttributes<HTMLInputElement>) {
+  // Eine übergebene id gilt für Feld und Label, sonst zeigt das Label ins Leere.
+  const generated = useId();
+  const id = given ?? generated;
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
       <input id={id} className={cn('input', mono && 'mono', className)} aria-invalid={error ? true : undefined} {...rest} />

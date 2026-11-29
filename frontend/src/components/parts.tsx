@@ -196,6 +196,14 @@ export function Load<T>({ q, children, what, rows, cols }: { q: { data: T | unde
   return <SkeletonRows rows={rows} cols={cols} />;
 }
 
+/** Weiche Umbruchstellen nach Trennzeichen: „alert_rule.create“ bricht nach dem Punkt, nicht mitten im Wort. */
+function breakable(text: string): ReactNode {
+  if (text.length < 12) return text;
+  // Nach _ / @ und nach einem Punkt vor einem Buchstaben; Zeiten und Daten („11:39“, „23.02.“) bleiben ganz.
+  const parts = text.split(/(?<=[_/@])|(?<=\.)(?=[A-Za-z])/);
+  return parts.length < 2 ? text : parts.map((p, i) => (i < parts.length - 1 ? <span key={i}>{p}<wbr /></span> : p));
+}
+
 export function Mono({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn('mono', className)}>{children}</span>;
+  return <span className={cn('mono', className)}>{typeof children === 'string' ? breakable(children) : children}</span>;
 }

@@ -185,7 +185,7 @@ export function ContainersPage() {
       </div>
       <Panel flush>
         {q.error && !d ? (
-          <div className="p-4"><ErrorBox error={q.error} retry={() => void q.refetch()} what="Die Container konnten nicht geladen werden." /></div>
+          <ErrorBox error={q.error} retry={() => void q.refetch()} what="Die Container konnten nicht geladen werden." />
         ) : !d || firstRun ? (
           <>
             {firstRun && <p className="muted px-4 pt-3">Die erste Abfrage läuft noch. Bei vielen Containern dauert das etwa eine halbe Minute.</p>}

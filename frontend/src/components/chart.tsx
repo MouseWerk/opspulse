@@ -64,6 +64,8 @@ export function TimeSeriesChart({ series, max, unit, thresholds, label, small, s
           min: 0,
           max,
           splitNumber: small ? 2 : 4,
+          // Bei Prozent feste Schritte, sonst steht 90 % dicht unter 100 %.
+          interval: max === 100 ? (small ? 50 : 25) : undefined,
           axisLabel: { color: token('--text-subtle'), fontFamily: mono, fontSize: 11, formatter: (v: number) => unit(v) },
           splitLine: { lineStyle: { color: token('--border') } },
         },
@@ -91,5 +93,11 @@ export function TimeSeriesChart({ series, max, unit, thresholds, label, small, s
     );
   }, [series, max, unit, thresholds, small, resolved, spanHours]);
 
-  return <div ref={el} className={cn('chart', small && 'small')} role="img" aria-label={label} />;
+  const empty = series.every((s) => s.data.length === 0);
+  return (
+    <div className="chart-wrap">
+      <div ref={el} className={cn('chart', small && 'small', empty && 'is-empty')} role="img" aria-label={label} />
+      {empty && <p className="chart-empty">Keine Messwerte in diesem Zeitraum.</p>}
+    </div>
+  );
 }

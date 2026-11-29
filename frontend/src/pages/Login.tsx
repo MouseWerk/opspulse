@@ -1,21 +1,40 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, LockKeyhole, TriangleAlert, User as UserIcon } from 'lucide-react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api, ApiError, errorText, setCsrf } from '@/lib/api';
 import { useMe } from '@/lib/session';
 import type { Me } from '@/lib/types';
 import { Notice } from '@/components/parts';
 import { Logo } from '@/components/shell';
-import { Button, TextField } from '@/components/ui';
+import { Button, Field, TextField } from '@/components/ui';
+
+/** Die Pulslinie aus dem Logo, groß gezogen: Erkennungszeichen der Anmeldung. */
+function PulseLine() {
+  return (
+    <svg className="login-pulse" viewBox="0 0 480 120" preserveAspectRatio="none" aria-hidden="true">
+      <path className="base" d="M0 72h120l24-56 36 96 36-72 18 32h246" />
+      <path className="beat" d="M0 72h120l24-56 36 96 36-72 18 32h246" pathLength={1} />
+    </svg>
+  );
+}
 
 function Banner() {
   // /system/status braucht eine Sitzung. Vor der Anmeldung steht hier nur, was jeder wissen darf.
   const host = window.location.hostname;
   return (
     <aside className="login-side" aria-label="Über diese Instanz">
-      <pre className="issue">
-        <b>{host}</b>
-        {'\n'}OpsPulse{'\n\n'}Zugriff nur für berechtigte Personen.{'\n'}Anmeldungen und alle Änderungen{'\n'}werden im Audit-Log festgehalten.
-      </pre>
+      <PulseLine />
+      <div className="login-term">
+        <div className="term-head">
+          <i className="live-dot" aria-hidden="true" />
+          <span className="trunc" title={host}>{host}</span>
+        </div>
+        <pre className="issue">
+          <b>OpsPulse</b>
+          {'\n\n'}Zugriff nur für berechtigte Personen.{'\n'}Anmeldungen und alle Änderungen werden im Audit-Log festgehalten.
+          {'\n\n'}<span className="prompt">login:</span> <span className="cursor" aria-hidden="true" />
+        </pre>
+      </div>
     </aside>
   );
 }
@@ -24,8 +43,11 @@ export function LoginPage() {
   const qc = useQueryClient();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const host = window.location.hostname;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -54,33 +76,53 @@ export function LoginPage() {
           ? errorText(error)
           : null;
 
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState('CapsLock'));
+
   return (
     <main className="login">
       <div className="login-main">
         <div className="login-form">
-          <div className="nav-head" style={{ padding: 0 }}>
+          <div className="login-brand">
             <Logo />
             <span className="wordmark">OpsPulse</span>
           </div>
-          <h1>Anmelden</h1>
+          <div className="login-title">
+            <h1>Anmelden</h1>
+            <p className="muted">
+              an <span className="mono">{host}</span>
+            </p>
+          </div>
           {msg && (
             <Notice kind="crit" className="!mb-0">
               <strong>{msg}</strong>
               {error instanceof ApiError && error.status === 401 && error.message && !/invalid|credentials|authentication/i.test(error.message) ? ' ' + error.message : ''}
             </Notice>
           )}
-          <form onSubmit={(e) => void submit(e)}>
-            <TextField label="Benutzername" name="username" autoComplete="username" autoCapitalize="none" autoFocus required value={username} onChange={(e) => setUsername(e.target.value)} />
-            <TextField label="Passwort" id="login-password" name="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            <Button type="submit" variant="primary" busy={busy}>
+          <form onSubmit={(e) => void submit(e)} noValidate={false}>
+            <Field label="Benutzername" htmlFor="login-user">
+              <div className="input-icon">
+                <UserIcon className="i" />
+                <input id="login-user" className="input" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required value={username} onChange={(e) => setUsername(e.target.value)} />
+              </div>
+            </Field>
+            <Field label="Passwort" htmlFor="login-password" hint={caps ? <span className="caps"><TriangleAlert className="i" />Die Feststelltaste ist an.</span> : undefined}>
+              <div className="input-icon pw">
+                <LockKeyhole className="i" />
+                <input id="login-password" className="input" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} onKeyUp={onKey} onKeyDown={onKey} />
+                <button type="button" className="pw-toggle" onClick={() => setShow((v) => !v)} aria-label={show ? 'Passwort verbergen' : 'Passwort zeigen'} aria-pressed={show} title={show ? 'Passwort verbergen' : 'Passwort zeigen'}>
+                  {show ? <EyeOff className="i" /> : <Eye className="i" />}
+                </button>
+              </div>
+            </Field>
+            <Button type="submit" variant="primary" busy={busy} disabled={!username || !password} className="login-submit">
               {busy ? 'Wird angemeldet…' : 'Anmelden'}
             </Button>
           </form>
-          <p className="subtle">Passwort vergessen? Ein Admin setzt es dir in der Benutzerverwaltung zurück.</p>
-          <p className="subtle">
-            Freie Software unter der AGPL-3.0. <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">Quellcode</a>
-          </p>
+          <p className="subtle login-help">Passwort vergessen? Ein Admin setzt es dir in der Benutzerverwaltung zurück.</p>
         </div>
+        <p className="login-foot subtle">
+          Freie Software unter der AGPL-3.0 · <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">Quellcode</a>
+        </p>
       </div>
       <Banner />
     </main>
@@ -95,9 +137,9 @@ export function PasswordChangePage({ forced, onDone }: { forced?: boolean; onDon
   const qc = useQueryClient();
   const me = useMe();
   return (
-    <main className="fullpage">
-      <div className="login-form" style={{ justifySelf: 'center', padding: 0 }}>
-        <div className="nav-head" style={{ padding: 0 }}>
+    <main className="fullpage login-bg">
+      <div className="login-card">
+        <div className="login-brand">
           <Logo />
           <span className="wordmark">OpsPulse</span>
         </div>

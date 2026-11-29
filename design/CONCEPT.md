@@ -726,6 +726,11 @@ Entwürfe liegen dort vor, wo „Mockup“ steht.
   OIDC eingerichtet ist. Rechts auf `--code-bg` ein Text in Mono wie `/etc/issue`: Name der
   Instanz, Version, Hinweis auf das Audit-Log, Dauer der Sitzung. Der Text ist in den Einstellungen
   änderbar (Anmeldehinweis). Vor der Anmeldung stehen dort weder Kernel noch Distribution.
+  Der Text steht in einer Karte mit Kopfzeile (Live-Punkt, Hostname) auf einem feinen Raster, das zum
+  Rand ausläuft; darüber die Pulslinie des Logos über die volle Breite, auf der ein kurzer Abschnitt in
+  `--accent` wandert (bei reduzierter Bewegung steht sie still).
+- **Formular:** Felder 44 px mit Symbol, Passwort mit Knopf zum Zeigen, Hinweis bei aktiver
+  Feststelltaste, „Anmelden“ über die volle Breite, gesperrt bis beide Felder gefüllt sind.
 - **Mobil:** Formular oben, der Text darunter.
 - **Zustände:** falsches Passwort („Benutzername oder Passwort stimmt nicht. Noch 2 Versuche, danach
   ist das Konto 15 Min. gesperrt.“), gesperrt („Konto gesperrt bis 14:47.“), deaktiviert,

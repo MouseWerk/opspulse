@@ -9,6 +9,7 @@ import { clock } from '@/lib/format';
 import { useLive } from '@/lib/live';
 import { NAV } from '@/lib/nav';
 import { useNavMode } from '@/lib/navpref';
+import { useStickyHead } from '@/lib/sticky';
 import { usePermissions } from '@/lib/session';
 import { ROLE_LABEL } from '@/lib/status';
 import { useTheme } from '@/lib/theme';
@@ -50,6 +51,7 @@ export function Shell() {
   const [drawer, setDrawer] = useState(false);
   const navMode = useNavMode();
   const main = useRef<HTMLElement>(null);
+  useStickyHead(main, loc.pathname + loc.search);
 
   const open = alerts.filter((a) => !a.acknowledged_at);
   const crit = alerts.filter((a) => a.severity === 'critical').length;
