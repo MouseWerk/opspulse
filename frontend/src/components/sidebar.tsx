@@ -93,7 +93,7 @@ export function SidebarContent({ me, alertCount, worst, rail = false, onToggle, 
       </div>
 
       <RailTip rail={rail} text={<>Suchen <Kbd>Strg+K</Kbd></>}>
-        <button type="button" className="nav-search" onClick={onSearch} aria-label="Befehlspalette öffnen">
+        <button type="button" className="nav-search" onClick={onSearch} aria-label={rail ? 'Suchen' : undefined} aria-keyshortcuts="Control+K">
           <Search className="i" />
           <span className="lbl">Suchen</span>
           <Kbd>Strg+K</Kbd>

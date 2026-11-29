@@ -77,10 +77,10 @@ export function PulseLegend({ items }: { items: [Kind, string][] }) {
   );
 }
 
-export function Meter({ value, warn = 80, crit = 92 }: { value: number; warn?: number; crit?: number }) {
+export function Meter({ value, warn = 80, crit = 92, label = 'Auslastung' }: { value: number; warn?: number; crit?: number; label?: string }) {
   const v = Math.max(0, Math.min(100, value));
   return (
-    <div className={cn('meter', v >= crit ? 'crit' : v >= warn && 'warn')} role="meter" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn('meter', v >= crit ? 'crit' : v >= warn && 'warn')} role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuetext={Math.round(v) + ' %'} aria-valuemin={0} aria-valuemax={100}>
       <i style={{ width: v + '%' }} />
     </div>
   );

@@ -74,4 +74,4 @@ cd frontend
 extra=()
 [ -n "${UPDATE_SNAPSHOTS:-}" ] && extra+=(--update-snapshots)
 OPSPULSE_E2E_URL="$BASE" OPSPULSE_E2E_USER=admin OPSPULSE_E2E_PASSWORD="$PASS" \
-  npx playwright test "${extra[@]}" "$@"
+  npx playwright test ${extra[@]+"${extra[@]}"} "$@"

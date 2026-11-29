@@ -49,6 +49,7 @@ export function Shell() {
   const theme = useTheme();
   const [palette, setPalette] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const moreBtn = useRef<HTMLButtonElement>(null);
   const navMode = useNavMode();
   const main = useRef<HTMLElement>(null);
   useStickyHead(main, loc.pathname + loc.search);
@@ -217,7 +218,7 @@ export function Shell() {
         <TabLink to="/alerts" icon={NAV[0]!.items[1]!.icon} badge={open.length || undefined}>Alerts</TabLink>
         <TabLink to="/containers" icon={NAV[1]!.items[0]!.icon}>Container</TabLink>
         <TabLink to="/heartbeats" icon={NAV[3]!.items[0]!.icon}>Heartbeats</TabLink>
-        <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-haspopup="dialog">
+        <button ref={moreBtn} type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-haspopup="dialog">
           <Menu className="i i-lg" />
           Mehr
         </button>
@@ -226,7 +227,17 @@ export function Shell() {
       <RDialog.Root open={drawer} onOpenChange={setDrawer}>
         <RDialog.Portal>
           <RDialog.Overlay className="drawer-overlay" />
-          <RDialog.Content className="nav nav-drawer" aria-describedby={undefined}>
+          <RDialog.Content
+            className="nav nav-drawer"
+            aria-describedby={undefined}
+            onCloseAutoFocus={(e) => {
+              // Nach Esc oder Schließen zurück zu „Mehr“; nach einem Seitenwechsel bleibt der Fokus beim Inhalt.
+              if (moreBtn.current?.isConnected && !document.activeElement?.closest('.main')) {
+                e.preventDefault();
+                moreBtn.current.focus();
+              }
+            }}
+          >
             <RDialog.Title className="sr">Navigation</RDialog.Title>
             <SidebarContent
               me={me}

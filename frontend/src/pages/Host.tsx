@@ -47,7 +47,7 @@ export function TelemetryPage() {
       id: 'pct', header: 'Anteil', num: true, sort: (d) => (d.total_bytes ? 1 - d.available_bytes / d.total_bytes : 0),
       cell: (d) => {
         const p = d.total_bytes ? ((d.total_bytes - d.available_bytes) / d.total_bytes) * 100 : 0;
-        return <div className="cellbar">{pct(p)}<Meter value={p} warn={warnAt} crit={critAt} /></div>;
+        return <div className="cellbar">{pct(p)}<Meter value={p} warn={warnAt} crit={critAt} label={'Belegung ' + d.mount_point} /></div>;
       },
     },
     { id: 'ro', header: 'Hinweis', hide: 'md', cell: (d) => (d.read_only ? <Tag kind="warn">nur lesend eingehängt</Tag> : null) },

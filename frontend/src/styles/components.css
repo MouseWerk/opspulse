@@ -786,3 +786,40 @@ textarea.input { height: auto; padding: 0.5rem 0.625rem; line-height: var(--text
     .split .detail { top: calc(var(--sticky-h, 0px) + 0.75rem); }
   }
 }
+
+@layer components {
+  /* Links im Fließtext sind auch ohne Farbe als Link zu erkennen (WCAG 1.4.1). */
+  :where(p, li, dd, .sub, .notice .body, .hint, .empty) a:not(.btn) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .copyline code:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: -2px; }
+}
+
+@layer components {
+  /* Fokusring nach innen, wo der Behälter Überstehendes abschneidet (Rollbereiche, Statuszeile).
+     Sonst ist der Ring außen 2 px breit und wird zur Hälfte gekappt. */
+  :where(.statusline, .nav-scroll, .nav-foot, .tbl-wrap, .lage, .tabs, .chips, .drawer-body, .copyline, .stream) :focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+  .tbl tr:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+
+  /* Mindestgröße für Ziele nach WCAG 2.2 (24 px) auch am Desktop. */
+  .chip { min-height: 1.5rem; }
+  .tbl th button { min-height: 1.5rem; }
+
+  /* Lesende Codeansicht im Editorrahmen rollt selbst, statt vom Rahmen gekappt zu werden. */
+  .editor > * { min-width: 0; max-width: 100%; }
+
+  /* Telefon: alles Antippbare mindestens 44 px hoch (CONCEPT.md, --control-h-touch). */
+  @media (max-width: 47.99rem) {
+    .tab, .chip, .tbl th button { min-height: var(--control-h-touch); }
+    .tbl th { height: auto; }
+    .copyline code { min-height: 2.25rem; display: flex; align-items: center; }
+  }
+  /* Schmaler Inhalt: Tabs brechen um, statt rechts unsichtbar weiterzulaufen. */
+  @container main (max-width: 39.99rem) {
+    .tabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }
+  }
+}
+
+@layer components {
+  /* Fokus rollt nie bündig an die Kante: sonst kappt der Rollbereich den Ring. */
+  .main { scroll-padding-bottom: 1rem; }
+  .nav-scroll, .drawer-body, .tbl-wrap { scroll-padding-block: 0.5rem; }
+}

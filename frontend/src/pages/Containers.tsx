@@ -132,7 +132,7 @@ export function ContainersPage() {
     { id: 'ports', header: 'Ports', hide: 'lg', cell: (c) => { const p = portsText(c); return p.length ? <Mono>{p.slice(0, 2).join(', ')}{p.length > 2 ? ` +${p.length - 2}` : ''}</Mono> : <span className="subtle">keine</span>; } },
     {
       id: 'cpu', header: 'CPU', num: true, hide: 'md', sort: (c) => c.cpu_percent,
-      cell: (c) => (c.cpu_percent == null ? <span className="subtle">–</span> : <div className="cellbar">{int(c.cpu_percent)}{NBSP}%<Meter value={c.cpu_percent} warn={70} crit={95} /></div>),
+      cell: (c) => (c.cpu_percent == null ? <span className="subtle">–</span> : <div className="cellbar">{int(c.cpu_percent)}{NBSP}%<Meter value={c.cpu_percent} warn={70} crit={95} label={'CPU ' + c.name} /></div>),
     },
     { id: 'ram', header: 'RAM', num: true, hide: 'sm', sort: (c) => c.memory_bytes, cell: (c) => bytes(c.memory_bytes) },
     { id: 'restarts', header: 'Neustarts', num: true, sort: (c) => c.restart_count, cell: (c) => (c.zombie && c.restart_count > 0 ? <span className="st"><StatusGlyph kind="crit" />{c.restart_count}</span> : c.restart_count) },

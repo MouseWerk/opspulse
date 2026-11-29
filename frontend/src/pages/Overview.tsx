@@ -342,7 +342,7 @@ export function OverviewPage() {
                     <div className="res-row" key={d.mount_point}>
                       {k ? <Status st={{ kind: k, label: '' }}><Mono>{d.mount_point}</Mono></Status> : <Mono>{d.mount_point}</Mono>}
                       <span className="val">{int(pct)}{NBSP}% <small>{bytes(used)} von {bytes(d.total_bytes)}</small></span>
-                      <Meter value={pct} warn={warnAt} crit={critAt} />
+                      <Meter value={pct} warn={warnAt} crit={critAt} label={'Belegung ' + d.mount_point} />
                     </div>
                   );
                 })}

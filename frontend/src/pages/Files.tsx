@@ -103,7 +103,7 @@ export function FilesPage() {
       <div className="grid">
         <Panel className="span-5" title="Hochladen">
           <div className="form">
-            <input ref={input} type="file" className="sr" tabIndex={-1} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input ref={input} type="file" className="sr" tabIndex={-1} aria-label="Datei auswählen" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             <div
               className={cn('dropzone', over && 'over')}
               role="button"

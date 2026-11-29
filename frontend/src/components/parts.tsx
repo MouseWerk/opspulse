@@ -107,7 +107,8 @@ export function CopyButton({ text, label = 'Kopieren' }: { text: string; label?:
 export function CopyLine({ text, label }: { text: string; label?: string }) {
   return (
     <div className="copyline">
-      <code>{text}</code>
+      {/* Rollt bei langen Adressen waagerecht; mit tabIndex auch per Tastatur erreichbar. */}
+      <code tabIndex={0} aria-label={label ? `${label}: ${text}` : text}>{text}</code>
       <CopyButton text={text} label={label} />
     </div>
   );
